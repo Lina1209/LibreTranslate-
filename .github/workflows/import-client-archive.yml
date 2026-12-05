@@ -1,0 +1,75 @@
+name: Import prepared LibreTranslate client archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "LibreTranslate-project-ready.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  import-client:
+    # The workflow's own cleanup commit also deletes the archive. Do not rerun on it.
+    if: github.event.head_commit.message != 'Import LibreTranslate client from archive'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Safely extract client and engine files
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("LibreTranslate-project-ready.zip")
+          staging = Path(".client-import-staging")
+          if not archive.is_file():
+              raise SystemExit("Archive is missing.")
+
+          with ZipFile(archive) as zf:
+              entries = zf.infolist()
+              for entry in entries:
+                  name = PurePosixPath(entry.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {entry.filename}")
+                  if not name.parts or name.parts[0] != "libretranslate-project":
+                      raise SystemExit(f"Unexpected archive root: {entry.filename}")
+              zf.extractall(staging)
+
+          source = staging / "libretranslate-project"
+          if not source.is_dir():
+              raise SystemExit("Expected libretranslate-project/ folder is missing.")
+
+          ignored = {".git", "node_modules", ".vercel"}
+          for item in source.rglob("*"):
+              if not item.is_file() or any(part in ignored for part in item.relative_to(source).parts):
+                  continue
+              relative = item.relative_to(source)
+              target = Path(".") / relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(item, target)
+
+          archive.unlink()
+          shutil.rmtree(staging, ignore_errors=True)
+          PY
+
+      - name: Commit imported project
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No imported files changed."
+            exit 0
+          fi
+          git commit -m "Import LibreTranslate client from archive"
+          git push origin main
