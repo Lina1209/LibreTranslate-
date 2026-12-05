@@ -1,64 +1,102 @@
-@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,460;0,6..72,560;1,6..72,460&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Figtree", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
-  --color-paper: #f3eee4;
-  --color-sheet: #fbf8f3;
-  --color-ink: #1c1915;
-  --color-muted: #6f675c;
-  --color-line: #e2d8c8;
-  --color-copper: #9a5632;
-  --color-copper-ink: #6e3a20;
-  --radius-card: 1.25rem;
-  --radius-control: 0.8rem;
-  --radius-inset: 0.55rem;
+  --font-sans: "DM Sans", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif;
+  --color-paper: #f1f2e9;
+  --color-sheet: #fbfcf7;
+  --color-ink: #20382e;
+  --color-muted: #718076;
+  --color-line: #dce4d9;
+  --color-copper: #9a8550;
+  --color-copper-ink: #6e5b31;
+  --radius-card: 1.5rem;
+  --radius-control: 0.95rem;
+  --radius-inset: 0.7rem;
   --shadow-card:
-    0 0 0 1px rgba(28, 25, 21, 0.06),
-    0 1px 2px rgba(28, 25, 21, 0.04),
-    0 16px 40px -24px rgba(28, 25, 21, 0.35);
+    0 1px 2px rgba(32, 56, 46, 0.04),
+    0 12px 32px -20px rgba(32, 56, 46, 0.24),
+    0 0 0 1px rgba(32, 56, 46, 0.045);
 }
 
 @layer base {
-  html {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
   body {
-    background: var(--color-paper);
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(202, 215, 187, .48), transparent 34rem),
+      radial-gradient(ellipse at 92% 12%, rgba(226, 215, 183, .35), transparent 30rem),
+      var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     text-wrap: pretty;
   }
+  h1, h2 { text-wrap: balance; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid #9a8550; outline-offset: 3px; }
+  ::selection { background: #dce6d4; color: #20382e; }
+}
 
-  h1,
-  h2 {
-    text-wrap: balance;
+@layer components {
+  header.border-b {
+    position: relative;
+    overflow: hidden;
+    border-color: rgba(133, 151, 126, .25);
+    background:
+      linear-gradient(115deg, rgba(255,255,255,.76), rgba(247,249,239,.88) 52%, rgba(236,241,225,.82));
   }
-
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
-    cursor: pointer;
+  header.border-b::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(154,133,80,.7), transparent);
   }
-
-  :focus-visible {
-    outline: 2px solid var(--color-copper);
-    outline-offset: 2px;
+  header.border-b > div { position: relative; }
+  header.border-b img[alt^="Ананасик"] {
+    filter: drop-shadow(0 10px 14px rgba(55, 83, 53, .16));
+    transform: translateY(1px);
   }
-
-  ::selection {
-    background: #e7d3c4;
-    color: var(--color-ink);
+  header.border-b h1 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -.045em;
+  }
+  header.border-b form {
+    padding: clamp(16px, 3vw, 24px);
+    border: 1px solid rgba(180, 193, 169, .55);
+    border-radius: 1.4rem;
+    background: rgba(255,255,250,.72);
+    box-shadow: 0 18px 48px -34px rgba(32,56,46,.38), inset 0 1px rgba(255,255,255,.9);
+    backdrop-filter: blur(16px);
+  }
+  main.mx-auto { padding-top: clamp(22px, 4vw, 36px); padding-bottom: 64px; }
+  main.mx-auto > section,
+  main.mx-auto article,
+  main.mx-auto > div[aria-label] {
+    border-color: rgba(180,193,169,.5);
+  }
+  input, select, textarea {
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #91a47f;
+    box-shadow: 0 0 0 4px rgba(145,164,127,.15);
+    outline: none;
+  }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button.rounded-control, a.rounded-control {
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  button.rounded-control:hover:not(:disabled), a.rounded-control:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px rgba(32,56,46,.45);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
   }
 }
