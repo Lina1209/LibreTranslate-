@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "libretranslate-app",
+  "name": "libretranslate",
   "compatibility_date": "2026-12-05",
   "main": "@tanstack/react-start/server-entry",
   "vars": {
