@@ -131,7 +131,7 @@ function authPopupPlugin(): Plugin {
 
 // Keep the existing dev-server contract and app-specific development plugins.
 // Cloudflare's adapter replaces Nitro only for production builds/previews.
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig(() => ({
   server: {
     host: "0.0.0.0",
     port: 8080,
