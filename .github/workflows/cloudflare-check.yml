@@ -1,7 +1,7 @@
 name: Cloudflare branch checks
 # Includes a live smoke test for the managed Render translation engine.
 # Checks always build the latest feature branch head.
-# Latest connection-panel markup fix and 90-second engine timeout included.
+# Latest connection-panel markup fix and Render cold-start handling included.
 
 on:
   push:
