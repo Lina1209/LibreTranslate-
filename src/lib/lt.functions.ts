@@ -84,7 +84,7 @@ async function callServer(
     response = await fetch(url, {
       method: body ? "POST" : "GET",
       redirect: "error",
-      signal: AbortSignal.timeout(path === "/translate" ? 60_000 : 25_000),
+      signal: AbortSignal.timeout(90_000),
       headers: {
         accept: "application/json",
         ...(body ? { "content-type": "application/json" } : {}),
