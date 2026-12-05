@@ -1,5 +1,6 @@
 name: Cloudflare branch checks
 # Includes a live smoke test for the managed Render translation engine.
+# Checks always build the latest feature branch head.
 
 on:
   push:
