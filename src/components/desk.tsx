@@ -341,14 +341,25 @@ export function Desk() {
               </button>
             </div>
           </form>
-          {error ? (
-            <p role="alert" aria-live="assertive" className="rounded-card border border-copper/40 bg-sheet px-4 py-3 text-sm leading-relaxed text-copper-ink shadow-card">
-              {error}
-            </p>
-          ) : null}
-          {notice && !error ? (
-            <p role="status" aria-live="polite" className="rounded-card bg-sheet px-4 py-3 text-sm leading-relaxed text-ink shadow-card">{notice}</p>
-          ) : null}
+          <div className="min-h-20" aria-live="polite">
+            {busy === "probe" ? (
+              <p role="status" className="rounded-card bg-sheet px-4 py-3 text-sm leading-relaxed text-ink shadow-card">
+                Проверяем соединение… Подождите, ничего нажимать не нужно.
+              </p>
+            ) : error ? (
+              <p role="alert" aria-live="assertive" className="rounded-card border border-copper/40 bg-sheet px-4 py-3 text-sm leading-relaxed text-copper-ink shadow-card">
+                Результат проверки или операции: {error}
+              </p>
+            ) : notice ? (
+              <p role="status" className="rounded-card bg-sheet px-4 py-3 text-sm leading-relaxed text-ink shadow-card">
+                <strong>Соединение установлено.</strong> {notice}
+              </p>
+            ) : (
+              <p className="rounded-card bg-sheet px-4 py-3 text-sm leading-relaxed text-muted shadow-card">
+                Проверка соединения появится здесь. Можно спокойно прочитать результат — он останется на экране.
+              </p>
+            )}
+          </div>
         </div>
       </header>
 
