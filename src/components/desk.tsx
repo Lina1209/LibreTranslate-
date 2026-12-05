@@ -277,7 +277,7 @@ export function Desk() {
       if (!("pieces" in result)) throw new Error("Пустой ответ сервера.");
       return result.pieces;
     },
-    [apiKey, baseUrl, channel, probe, relay, source, target],
+    [apiKey, baseUrl, probe, relay, source, target],
   );
 
   const consumeIncoming = useCallback(() => setIncoming(null), []);
