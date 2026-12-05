@@ -4,14 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "LibreTranslate-project-ready.zip"
+      - "LibreTranslate-project-ready*.zip"
 
 permissions:
   contents: write
 
 jobs:
   import-client:
-    # The workflow's own cleanup commit also deletes the archive. Do not rerun on it.
     if: github.event.head_commit.message != 'Import LibreTranslate client from archive'
     runs-on: ubuntu-latest
     steps:
@@ -29,14 +28,14 @@ jobs:
           from zipfile import ZipFile
           import shutil
 
-          archive = Path("LibreTranslate-project-ready.zip")
+          archives = list(Path(".").glob("LibreTranslate-project-ready*.zip"))
+          if len(archives) != 1:
+              raise SystemExit(f"Expected exactly one prepared client archive, found: {[p.name for p in archives]}")
+          archive = archives[0]
           staging = Path(".client-import-staging")
-          if not archive.is_file():
-              raise SystemExit("Archive is missing.")
 
           with ZipFile(archive) as zf:
-              entries = zf.infolist()
-              for entry in entries:
+              for entry in zf.infolist():
                   name = PurePosixPath(entry.filename)
                   if name.is_absolute() or ".." in name.parts:
                       raise SystemExit(f"Unsafe archive path: {entry.filename}")
