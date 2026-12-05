@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
 import { readDetection, readTranslation, readTranslationList } from "@/lib/lt-browser";
 import {
   endpoint,
@@ -8,6 +9,7 @@ import {
   parseSettings,
   readErrorMessage,
   type LtProbe,
+  DEFAULT_SERVER_URL,
 } from "@/lib/lt-shared";
 
 export type RelayRequest = {
@@ -28,43 +30,6 @@ export type RelayResult =
   | { ok: true; pieces: string[] }
   | { ok: true; detected: string | null }
   | { ok: false; error: string };
-
-function blockedAddress(address: string): boolean {
-  const ip = address.toLowerCase().replace(/^\[|\]$/g, "");
-  if (ip === "::1" || ip === "0:0:0:0:0:0:0:1") return true;
-  if (ip.startsWith("fe80:") || ip.startsWith("fc") || ip.startsWith("fd")) return true;
-  const v4 = ip.startsWith("::ffff:") ? ip.slice("::ffff:".length) : ip;
-  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v4);
-  if (!match) return false;
-  const a = Number(match[1]);
-  const b = Number(match[2]);
-  if ([a, b, Number(match[3]), Number(match[4])].some((n) => n > 255)) return true;
-  if (a === 0 || a === 10 || a === 127) return true;
-  if (a === 169 && b === 254) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && (b === 168 || b === 0)) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true;
-  if (a >= 224) return true;
-  return false;
-}
-
-async function assertPublicHost(hostname: string): Promise<void> {
-  if (blockedAddress(hostname)) {
-    throw new Error("Внутренние адреса сети недоступны. Нужен публичный HTTPS.");
-  }
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.includes(":")) return;
-  const { lookup } = await import("node:dns/promises");
-  let records: { address: string }[];
-  try {
-    records = await lookup(hostname, { all: true, verbatim: true });
-  } catch {
-    throw new Error("Не удалось найти сервер по этому адресу.");
-  }
-  if (records.length === 0) throw new Error("Не удалось найти сервер по этому адресу.");
-  if (records.some((record) => blockedAddress(record.address))) {
-    throw new Error("Адрес указывает на внутреннюю сеть. Укажите публичный HTTPS.");
-  }
-}
 
 async function readLimited(response: Response): Promise<unknown> {
   const reader = response.body?.getReader();
@@ -113,7 +78,6 @@ async function callServer(
 ): Promise<unknown> {
   const normalized = normalizeBaseUrl(baseUrl);
   const url = new URL(endpoint(normalized, path));
-  await assertPublicHost(url.hostname);
   if (apiKey && !body) url.searchParams.set("api_key", apiKey);
   let response: Response;
   try {
@@ -139,8 +103,10 @@ async function callServer(
   return payload;
 }
 
-function clean(input: RelayRequest): RelayRequest {
-  const baseUrl = normalizeBaseUrl(String(input.baseUrl ?? ""));
+function clean(input: RelayRequest, trustedBaseUrl: string): RelayRequest {
+  // Never accept an upstream URL from the browser: this prevents SSRF and keeps
+  // every relay request pinned to the owner-configured LibreTranslate engine.
+  const baseUrl = normalizeBaseUrl(trustedBaseUrl);
   const apiKey = String(input.apiKey ?? "").trim().slice(0, 200);
   const op = input.op;
   if (op !== "probe" && op !== "translate" && op !== "detect") {
@@ -172,7 +138,9 @@ export const relayLibre = createServerFn({ method: "POST" })
   .validator((data: RelayRequest) => data)
   .handler(async ({ data }): Promise<RelayResult> => {
     try {
-      const input = clean(data);
+      const runtimeEnv = env as unknown as { LIBRETRANSLATE_URL?: string };
+      const trustedBaseUrl = normalizeBaseUrl(runtimeEnv.LIBRETRANSLATE_URL || DEFAULT_SERVER_URL);
+      const input = clean(data, trustedBaseUrl);
       if (input.op === "probe") {
         const languages = parseLanguages(await callServer(input.baseUrl, "/languages", input.apiKey));
         let settings = parseSettings(null);
