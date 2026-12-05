@@ -319,9 +319,19 @@ export function Desk() {
       <header className="border-b border-line">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
           <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-widest text-copper uppercase">Свой сервер</p>
-              <h1 className="mt-1 font-serif text-4xl leading-none text-ink sm:text-5xl">LibreTranslate</h1>
+            <div className="flex min-w-0 items-center gap-3">
+              <img
+                src="/pineapple-mascot.svg"
+                alt="Ананасик — талисман LibreTranslate"
+                className="size-16 shrink-0 drop-shadow-sm sm:size-20"
+                width="80"
+                height="80"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-widest text-copper uppercase">Переводим вместе</p>
+                <h1 className="mt-1 font-serif text-4xl leading-none text-ink sm:text-5xl">LibreTranslate</h1>
+                <p className="mt-1 text-sm text-muted">Твой переводчик с Ананасиком 🍍</p>
+              </div>
             </div>
             <p
               className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm ${
