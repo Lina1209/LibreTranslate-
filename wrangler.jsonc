@@ -6,6 +6,11 @@
   "vars": {
     "LIBRETRANSLATE_URL": "https://libretranslate-engine-lina.onrender.com"
   },
+  "previews": {
+    "vars": {
+      "LIBRETRANSLATE_URL": "https://preview-engine-not-configured.invalid"
+    }
+  },
   "observability": {
     "enabled": true
   }
