@@ -1,0 +1,64 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,460;0,6..72,560;1,6..72,460&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
+  --color-paper: #f3eee4;
+  --color-sheet: #fbf8f3;
+  --color-ink: #1c1915;
+  --color-muted: #6f675c;
+  --color-line: #e2d8c8;
+  --color-copper: #9a5632;
+  --color-copper-ink: #6e3a20;
+  --radius-card: 1.25rem;
+  --radius-control: 0.8rem;
+  --radius-inset: 0.55rem;
+  --shadow-card:
+    0 0 0 1px rgba(28, 25, 21, 0.06),
+    0 1px 2px rgba(28, 25, 21, 0.04),
+    0 16px 40px -24px rgba(28, 25, 21, 0.35);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-copper);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #e7d3c4;
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
