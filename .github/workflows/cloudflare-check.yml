@@ -53,3 +53,31 @@ jobs:
 
       - name: Run tests
         run: npm test
+      - name: Smoke-test Render translation engine
+        run: |
+          set -euo pipefail
+          ENGINE_URL="https://libretranslate-engine-lina.onrender.com"
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 10 --max-time 90 \
+            "$ENGINE_URL/languages" -o /tmp/libretranslate-languages.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const languages = JSON.parse(readFileSync("/tmp/libretranslate-languages.json", "utf8"));
+          if (!Array.isArray(languages)) throw new Error("The engine did not return a language list");
+          const codes = new Set(languages.map((item) => item?.code));
+          for (const code of ["en", "ru"]) {
+            if (!codes.has(code)) throw new Error(`Required language model missing: ${code}`);
+          }
+          console.log(`Language endpoint OK: ${languages.length} languages; en and ru are available.`);
+          const response = await fetch("https://libretranslate-engine-lina.onrender.com/translate", {
+            method: "POST",
+            headers: { "content-type": "application/json", accept: "application/json" },
+            body: JSON.stringify({ q: "Hello world", source: "en", target: "ru", format: "text" }),
+            signal: AbortSignal.timeout(90000),
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(`Translation endpoint returned HTTP ${response.status}: ${JSON.stringify(payload)}`);
+          if (typeof payload?.translatedText !== "string" || !payload.translatedText.trim()) {
+            throw new Error(`Translation endpoint returned no translatedText: ${JSON.stringify(payload)}`);
+          }
+          console.log(`Translation endpoint OK: "Hello world" -> "${payload.translatedText}".`);
+          NODE
