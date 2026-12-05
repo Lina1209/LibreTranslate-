@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { FileDesk } from "@/components/file-desk";
-import { detectBrowser, probeBrowser, translateBrowser, translatePiecesBrowser } from "@/lib/lt-browser";
 import { relayLibre, type RelayResult } from "@/lib/lt.functions";
 import {
   DEFAULT_SERVER_URL,
@@ -20,7 +19,6 @@ import {
   routeNote,
   SETUP_SNIPPET,
   STORAGE_KEY,
-  type Channel,
   type HistoryItem,
   type LtProbe,
 } from "@/lib/lt-shared";
@@ -28,9 +26,6 @@ import {
 type Busy = "probe" | "translate" | "detect" | null;
 
 type Persisted = {
-  baseUrl: string;
-  apiKey: string;
-  channel: Channel;
   mode: "text" | "file";
   source: string;
   target: string;
@@ -52,10 +47,9 @@ function unwrap(result: RelayResult, kind: "probe" | "translation" | "detected")
 
 export function Desk() {
   const relay = useServerFn(relayLibre);
-  const [baseUrl, setBaseUrl] = useState(DEFAULT_SERVER_URL);
-  const [apiKey, setApiKey] = useState("");
-  const [showKey, setShowKey] = useState(false);
-  const [channel, setChannel] = useState<Channel>("relay");
+  const baseUrl = DEFAULT_SERVER_URL;
+  const apiKey = "";
+  const channel = "relay" as const;
   const [mode, setMode] = useState<"text" | "file">("file");
   const [incoming, setIncoming] = useState<File | null>(null);
   const [probe, setProbe] = useState<LtProbe | null>(null);
@@ -79,9 +73,6 @@ export function Desk() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as Partial<Persisted>;
-        if (typeof saved.baseUrl === "string" && saved.baseUrl.trim()) setBaseUrl(saved.baseUrl);
-        if (typeof saved.apiKey === "string") setApiKey(saved.apiKey);
-        if (saved.channel === "browser" || saved.channel === "relay") setChannel(saved.channel);
         if (saved.mode === "text" || saved.mode === "file") setMode(saved.mode);
         if (typeof saved.source === "string") setSource(saved.source);
         if (typeof saved.target === "string") setTarget(saved.target);
@@ -98,9 +89,6 @@ export function Desk() {
   useEffect(() => {
     if (!ready) return;
     const payload: Persisted = {
-      baseUrl,
-      apiKey,
-      channel,
       mode,
       source,
       target,
@@ -157,13 +145,10 @@ export function Desk() {
     setNotice("");
     setBusy("probe");
     try {
-      const next =
-        channel === "browser"
-          ? await probeBrowser(baseUrl, apiKey.trim())
-          : (unwrap(
-              await relay({ data: { baseUrl, apiKey: apiKey.trim(), op: "probe" } }),
-              "probe",
-            ) as LtProbe);
+      const next = unwrap(
+        await relay({ data: { baseUrl, apiKey, op: "probe" } }),
+        "probe",
+      ) as LtProbe;
       setProbe(next);
       setSource((current) =>
         current === "auto" || next.languages.some((language) => language.code === current)
@@ -176,7 +161,6 @@ export function Desk() {
       });
       setNotice(
         `${next.languages.length} ${plural(next.languages.length, "язык", "языка", "языков")} с сервера. Модели, которые не установлены, здесь не появятся.${
-          next.settings.keyRequired && !apiKey.trim() ? " Этот сервер требует ключ API." : ""
         }`,
       );
     } catch (caught) {
@@ -201,15 +185,10 @@ export function Desk() {
         format: "text" as const,
         alternatives: probe.settings.suggestions ? 3 : 0,
       };
-      const result =
-        channel === "browser"
-          ? await translateBrowser(input)
-          : (unwrap(
-              await relay({
-                data: { ...input, op: "translate" },
-              }),
-              "translation",
-            ) as Awaited<ReturnType<typeof translateBrowser>>);
+      const result = unwrap(
+        await relay({ data: { ...input, op: "translate" } }),
+        "translation",
+      ) as { translatedText: string; alternatives: string[]; detected?: string };
       setTranslated(result.translatedText);
       setAlternatives(result.alternatives.filter((item) => item !== result.translatedText));
       setDetected(result.detected ?? null);
@@ -234,15 +213,10 @@ export function Desk() {
     setError("");
     setBusy("detect");
     try {
-      const code =
-        channel === "browser"
-          ? await detectBrowser(probe.baseUrl || baseUrl, apiKey.trim(), draft)
-          : (unwrap(
-              await relay({
-                data: { baseUrl: probe.baseUrl || baseUrl, apiKey: apiKey.trim(), op: "detect", q: draft },
-              }),
-              "detected",
-            ) as string | null);
+      const code = unwrap(
+        await relay({ data: { baseUrl: probe.baseUrl || baseUrl, apiKey, op: "detect", q: draft } }),
+        "detected",
+      ) as string | null;
       if (!code) {
         setError("Сервер не смог определить язык.");
         return;
@@ -300,7 +274,6 @@ export function Desk() {
         source,
         target,
       };
-      if (channel === "browser") return translatePiecesBrowser(input);
       const result = await relay({ data: { ...input, op: "translate" } });
       if (!result.ok) throw new Error(result.error);
       if (!("pieces" in result)) throw new Error("Пустой ответ сервера.");
@@ -350,103 +323,27 @@ export function Desk() {
           </p>
 
           <form onSubmit={(event) => void connect(event)} className="grid gap-3">
-            <label className="grid gap-1.5">
-              <span className="text-sm font-medium">Адрес сервера</span>
-              <span className="relative block">
-                <Server className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                <input
-                  value={baseUrl}
-                  onChange={(event) => setBaseUrl(event.target.value)}
-                  inputMode="url"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="https://libretranslate-engine-lina.onrender.com"
-                  className={`${fieldClass} pl-10 font-mono text-sm`}
-                  aria-describedby="url-help"
-                />
-              </span>
-            </label>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <label className="grid gap-1.5">
-                <span className="text-sm font-medium">Ключ API, если сервер его требует</span>
-                <span className="relative block">
-                  <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                  <input
-                    value={apiKey}
-                    onChange={(event) => setApiKey(event.target.value)}
-                    type={showKey ? "text" : "password"}
-                    autoComplete="off"
-                    placeholder="не обязателен"
-                    className={`${fieldClass} pr-24 pl-10`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowKey((value) => !value)}
-                    className="absolute top-1/2 right-2 -translate-y-1/2 px-2 py-1 text-sm text-muted"
-                  >
-                    {showKey ? "Скрыть" : "Показать"}
-                  </button>
-                </span>
-              </label>
-              <fieldset className="grid gap-1.5">
-                <legend className="text-sm font-medium">Канал запроса</legend>
-                <div className="grid h-12 grid-cols-2 rounded-control border border-line bg-sheet p-1 shadow-card">
-                  {(
-                    [
-                      ["relay", "Через приложение"],
-                      ["browser", "Из браузера"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={channel === value}
-                      onClick={() => setChannel(value)}
-                      className={`rounded-inset text-sm font-medium ${
-                        channel === value ? "bg-ink text-paper" : "text-muted"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+            <div className="flex flex-col gap-3 rounded-card border border-line bg-sheet p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <Server className="mt-1 size-5 shrink-0 text-copper" />
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">Собственный движок LibreTranslate</p>
+                  <p className="mt-1 break-all font-mono text-xs text-muted">{baseUrl}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">
+                    Соединение идёт через защищённый сервер приложения. Адрес движка уже настроен.
+                  </p>
                 </div>
-              </fieldset>
-            </div>
-            <p id="url-help" className="text-sm leading-relaxed text-muted">
-              {channel === "browser" ? (
-                <>
-                  Запрос идёт прямо из браузера. Сервер должен разрешать CORS с домена приложения
-                  {origin ? <> — сейчас это {origin}</> : null}.
-                </>
-              ) : (
-                <>
-                  Запрос выполняет это приложение и сразу отдаёт его вашему LibreTranslate. CORS при
-                  таком канале не нужен. Ключ хранится только в этом браузере.
-                </>
-              )}
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              </div>
               <button
                 type="submit"
-                disabled={busy === "probe" || !baseUrl.trim()}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-copper px-5 text-base font-semibold text-paper transition-colors hover:bg-copper-ink disabled:opacity-50"
+                disabled={busy === "probe"}
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-control bg-copper px-5 text-base font-semibold text-paper transition-colors hover:bg-copper-ink disabled:opacity-50"
               >
                 {busy === "probe" ? <LoaderCircle className="size-4 animate-spin" /> : <Languages className="size-4" />}
-                Подключить и загрузить языки
+                Проверить соединение
               </button>
-              {origin ? (
-                <button
-                  type="button"
-                  onClick={() => void copy(origin, "origin")}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control px-3 text-sm text-muted"
-                >
-                  {copied === "origin" ? <Check className="size-4 text-copper" /> : <Copy className="size-4" />}
-                  <span className="truncate font-mono">{origin}</span>
-                </button>
-              ) : null}
             </div>
-          </form>
+          </form>   </form>
         </div>
       </header>
 
