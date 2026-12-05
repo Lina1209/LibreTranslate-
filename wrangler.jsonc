@@ -3,6 +3,9 @@
   "name": "libretranslate-app",
   "compatibility_date": "2026-12-05",
   "main": "@tanstack/react-start/server-entry",
+  "vars": {
+    "LIBRETRANSLATE_URL": "https://libretranslate-engine-lina.onrender.com"
+  },
   "observability": {
     "enabled": true
   }
