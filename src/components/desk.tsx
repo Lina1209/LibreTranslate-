@@ -327,7 +327,7 @@ export function Desk() {
                   <p className="font-medium text-ink">Собственный движок LibreTranslate</p>
                   <p className="mt-1 break-all font-mono text-xs text-muted">{baseUrl}</p>
                   <p className="mt-1 text-sm leading-relaxed text-muted">
-                    Соединение идёт через защищённый сервер приложения. Адрес движка уже настроен.
+                    Соединение идёт через защищённый сервер приложения. Адрес уже настроен. Первое пробуждение бесплатного Render после простоя может занять несколько минут.
                   </p>
                 </div>
               </div>
