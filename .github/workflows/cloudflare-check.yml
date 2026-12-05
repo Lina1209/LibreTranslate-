@@ -1,4 +1,5 @@
 name: Cloudflare branch checks
+# Includes a live smoke test for the managed Render translation engine.
 
 on:
   push:
