@@ -340,7 +340,7 @@ export function Desk() {
                 Проверить соединение
               </button>
             </div>
-          </form>   </form>
+          </form>
         </div>
       </header>
 
