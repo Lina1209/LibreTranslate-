@@ -341,6 +341,14 @@ export function Desk() {
               </button>
             </div>
           </form>
+          {error ? (
+            <p role="alert" aria-live="assertive" className="rounded-card border border-copper/40 bg-sheet px-4 py-3 text-sm leading-relaxed text-copper-ink shadow-card">
+              {error}
+            </p>
+          ) : null}
+          {notice && !error ? (
+            <p role="status" aria-live="polite" className="rounded-card bg-sheet px-4 py-3 text-sm leading-relaxed text-ink shadow-card">{notice}</p>
+          ) : null}
         </div>
       </header>
 
@@ -363,15 +371,6 @@ export function Desk() {
             </button>
           ))}
         </div>
-        {error ? (
-          <p role="alert" className="rounded-card border border-line bg-sheet px-4 py-3 text-sm leading-relaxed text-copper-ink shadow-card">
-            {error}
-          </p>
-        ) : null}
-        {notice && !error ? (
-          <p className="rounded-card bg-sheet px-4 py-3 text-sm leading-relaxed text-ink shadow-card">{notice}</p>
-        ) : null}
-
         {mode === "file" ? (
           <FileDesk
             languages={probe?.languages ?? []}
