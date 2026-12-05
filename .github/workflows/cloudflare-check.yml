@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: cloudflare-branch-checks
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   install-lock-and-check:
