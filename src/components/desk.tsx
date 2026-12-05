@@ -158,8 +158,7 @@ export function Desk() {
         return next.languages.find((language) => language.code === "ru")?.code ?? next.languages[0].code;
       });
       setNotice(
-        `${next.languages.length} ${plural(next.languages.length, "язык", "языка", "языков")} с сервера. Модели, которые не установлены, здесь не появятся.${
-        }`,
+        `${next.languages.length} ${plural(next.languages.length, "язык", "языка", "языков")} с сервера. Модели, которые не установлены, здесь не появятся.`,
       );
     } catch (caught) {
       setProbe(null);
