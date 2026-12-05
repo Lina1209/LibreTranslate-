@@ -8,7 +8,7 @@
   },
   "previews": {
     "vars": {
-      "LIBRETRANSLATE_URL": "https://preview-engine-not-configured.invalid"
+      "LIBRETRANSLATE_URL": "https://libretranslate-engine-lina.onrender.com"
     }
   },
   "observability": {
