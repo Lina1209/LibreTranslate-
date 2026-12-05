@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-labelledby="title desc">
+  <title id="title">Ананасик — талисман LibreTranslate</title>
+  <desc id="desc">Дружелюбный золотистый ананас с зелёной короной, живыми глазами и веснушками.</desc>
+  <defs>
+    <linearGradient id="fruit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe58a"/>
+      <stop offset="1" stop-color="#e9a928"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79a95a"/>
+      <stop offset="1" stop-color="#356b45"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="120" cy="258" rx="64" ry="10" fill="#2e513b" opacity=".12"/>
+  <g stroke="#285b3b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#leaf)" d="M116 87C91 56 91 27 99 12c23 18 30 39 28 72C134 44 153 20 174 12c4 30-8 56-36 79 26-22 51-24 70-16-13 25-35 37-68 36z"/>
+    <path fill="#5f914e" d="M111 91C76 73 57 49 58 28c28 7 48 25 64 57-8-34-2-60 15-78 14 27 13 54-5 83 19-27 43-39 68-34-8 28-28 48-62 58z"/>
+  </g>
+  <path d="M120 68c-53 0-88 39-88 101 0 61 36 94 88 94s88-33 88-94c0-62-35-101-88-101z" fill="url(#fruit)" stroke="#a96c1d" stroke-width="5"/>
+  <g fill="none" stroke="#d18a21" stroke-width="3" opacity=".75">
+    <path d="m54 110 132 132M38 151l108 108M83 78l132 132M34 194l74 74M107 70l-72 72M160 73 39 194M204 117 77 244M213 170l-67 67"/>
+  </g>
+  <g fill="#fff8df">
+    <ellipse cx="91" cy="159" rx="15" ry="19"/>
+    <ellipse cx="149" cy="159" rx="15" ry="19"/>
+  </g>
+  <g fill="#294c3a">
+    <ellipse cx="95" cy="162" rx="7" ry="10"/>
+    <ellipse cx="145" cy="162" rx="7" ry="10"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="98" cy="157" r="3.5"/>
+    <circle cx="148" cy="157" r="3.5"/>
+  </g>
+  <path d="M104 192c10 13 23 13 33 0" fill="none" stroke="#8b4929" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#c9793f">
+    <circle cx="69" cy="183" r="3"/><circle cx="80" cy="190" r="2.5"/><circle cx="171" cy="183" r="3"/><circle cx="160" cy="190" r="2.5"/>
+    <circle cx="63" cy="214" r="2.5"/><circle cx="178" cy="215" r="2.5"/><circle cx="112" cy="225" r="2.5"/><circle cx="133" cy="225" r="2.5"/>
+  </g>
+  <path d="M51 235c-12 4-20 12-21 23M189 235c12 4 20 12 21 23" fill="none" stroke="#a96c1d" stroke-width="5" stroke-linecap="round"/>
+</svg>
