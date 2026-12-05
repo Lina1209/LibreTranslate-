@@ -168,9 +168,22 @@ export function Desk() {
     }
   }
 
+  function clearText() {
+    if (busy) return;
+    setDraft("");
+    setTranslated("");
+    setAlternatives([]);
+    setDetected(null);
+    setError("");
+    setCopied(null);
+  }
+
   async function runTranslate() {
     if (!probe || busy || overLimit || !draft.trim()) return;
     setError("");
+    setTranslated("");
+    setAlternatives([]);
+    setDetected(null);
     setBusy("translate");
     try {
       const input = {
@@ -447,7 +460,7 @@ export function Desk() {
                 {limit > 0 ? ` / ${limit}` : ""}
                 {overLimit ? " — длиннее лимита сервера" : ""}
               </span>
-              <button type="button" onClick={() => setDraft("")} className="inline-flex items-center gap-1 py-2">
+              <button type="button" onClick={clearText} disabled={Boolean(busy)} className="inline-flex items-center gap-1 py-2 disabled:opacity-40">
                 <Trash2 className="size-3.5" />
                 Очистить
               </button>
