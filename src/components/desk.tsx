@@ -4,7 +4,6 @@ import {
   Check,
   Copy,
   FileText,
-  KeyRound,
   Languages,
   LoaderCircle,
   Server,
@@ -49,7 +48,6 @@ export function Desk() {
   const relay = useServerFn(relayLibre);
   const baseUrl = DEFAULT_SERVER_URL;
   const apiKey = "";
-  const channel = "relay" as const;
   const [mode, setMode] = useState<"text" | "file">("file");
   const [incoming, setIncoming] = useState<File | null>(null);
   const [probe, setProbe] = useState<LtProbe | null>(null);
@@ -97,7 +95,7 @@ export function Desk() {
       history,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  }, [ready, baseUrl, apiKey, channel, mode, source, target, draft, translated, history]);
+  }, [ready, baseUrl, apiKey , mode, source, target, draft, translated, history]);
 
   const booted = useRef(false);
   useEffect(() => {
@@ -119,7 +117,7 @@ export function Desk() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, probe, draft, source, target, channel, baseUrl, apiKey, busy]);
+  }, [mode, probe, draft, source, target, baseUrl, apiKey, busy]);
 
   const limit = probe?.settings.charLimit ?? 0;
   const overLimit = limit > 0 && draft.length > limit;
@@ -316,10 +314,10 @@ export function Desk() {
             </p>
           </div>
           <p className="max-w-3xl text-base leading-relaxed text-muted">
-            Движок устанавливается отдельно. В поле ниже — только адрес сервера с HTTPS.
-            Самостоятельно размещённый LibreTranslate использует Argos Translate как локальный
-            движок и может работать без внешнего API. Набор языков зависит от установленных моделей.
-            Документ на вкладке «Файл» скачивается в том же формате и на этом сайте не хранится.
+            Перевод работает на нашем собственном движке LibreTranslate с моделями Argos Translate.
+            Приложение подключается к нему через защищённый серверный канал — отдельный адрес или
+            ключ API вводить не нужно. Набор доступных языков зависит от установленных моделей.
+            Документы обрабатываются в браузере и не сохраняются на сайте.
           </p>
 
           <form onSubmit={(event) => void connect(event)} className="grid gap-3">
