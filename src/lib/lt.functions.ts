@@ -83,7 +83,7 @@ async function callServer(
   try {
     response = await fetch(url, {
       method: body ? "POST" : "GET",
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(path === "/languages" ? 300_000 : path === "/translate" ? 120_000 : 45_000),
       headers: {
         accept: "application/json",
@@ -97,6 +97,9 @@ async function callServer(
       throw new Error("Сервер перенаправляет запрос. Укажите конечный адрес с HTTPS.");
     }
     throw new Error("Не удалось соединиться с сервером. Проверьте адрес и что он открыт по HTTPS.");
+  }
+  if (new URL(response.url).origin !== url.origin) {
+    throw new Error("Сервер перенаправил запрос на другой домен. Проверьте адрес движка.");
   }
   const payload = await readLimited(response);
   if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
