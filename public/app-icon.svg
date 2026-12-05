@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Ананасик — LibreTranslate</title>
+<rect width="512" height="512" rx="112" fill="#f3eee4"/>
+<g transform="translate(76 42) scale(1.5)">
+<path d="M116 87C91 56 91 27 99 12c23 18 30 39 28 72C134 44 153 20 174 12c4 30-8 56-36 79 26-22 51-24 70-16-13 25-35 37-68 36z" fill="#5f914e" stroke="#285b3b" stroke-width="5" stroke-linejoin="round"/>
+<path d="M120 68c-53 0-88 39-88 101 0 61 36 94 88 94s88-33 88-94c0-62-35-101-88-101z" fill="#f4c34e" stroke="#a96c1d" stroke-width="5"/>
+<g fill="none" stroke="#d18a21" stroke-width="3" opacity=".75"><path d="m54 110 132 132M38 151l108 108M83 78l132 132M34 194l74 74M107 70l-72 72M160 73 39 194M204 117 77 244"/></g>
+<g fill="#fff8df"><ellipse cx="91" cy="159" rx="15" ry="19"/><ellipse cx="149" cy="159" rx="15" ry="19"/></g>
+<g fill="#294c3a"><ellipse cx="95" cy="162" rx="7" ry="10"/><ellipse cx="145" cy="162" rx="7" ry="10"/></g>
+<path d="M104 192c10 13 23 13 33 0" fill="none" stroke="#8b4929" stroke-width="5" stroke-linecap="round"/>
+<g fill="#c9793f"><circle cx="69" cy="183" r="3"/><circle cx="80" cy="190" r="2.5"/><circle cx="171" cy="183" r="3"/><circle cx="160" cy="190" r="2.5"/></g>
+</g></svg>
