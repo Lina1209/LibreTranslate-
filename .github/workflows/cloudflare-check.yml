@@ -1,0 +1,55 @@
+name: Cloudflare branch checks
+
+on:
+  push:
+    branches:
+      - feature/cloudflare-deployment
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloudflare-branch-checks
+  cancel-in-progress: true
+
+jobs:
+  install-lock-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Cloudflare branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/cloudflare-deployment
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Regenerate lockfile for Cloudflare dependencies
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Commit updated lockfile when needed
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Update lockfile for Cloudflare Workers"
+            git push origin HEAD:feature/cloudflare-deployment
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build Cloudflare application
+        run: npm run build
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
