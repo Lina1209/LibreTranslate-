@@ -1,17 +1,33 @@
 # LibreTranslate engine
 
-This folder contains the self-hosted translation API container.
+This folder contains the standalone LibreTranslate + Argos Translate engine.
 
-## Languages
+## Initial language set
 
-The initial configuration loads English and Russian (en,ru). The standard Argos Translate model index currently lists English-to-Russian and Russian-to-English models, but does not list Kazakh (kk). Do not advertise Kazakh until a compatible Argos model is installed and tested.
+The first configuration requests these languages:
+
+- English (en), Russian (ru)
+- Spanish (es), French (fr), German (de), Portuguese (pt)
+- Chinese (zh), Turkish (tr), Arabic (ar), Hindi (hi)
+- Ukrainian (uk), Kyrgyz (ky)
+
+The `/languages` endpoint is the source of truth for the translation directions actually installed. Argos may use an intermediate language when a direct pair is not installed.
+
+Kazakh (`kk`) is not included because no compatible model was confirmed in the standard Argos catalog during preparation. Kyrgyz (`ky`) is a separate language, not a substitute for Kazakh.
 
 ## Runtime
 
-The container starts the official libretranslate/libretranslate image on port 10000, disables the built-in web UI, and exposes the JSON API. The initial limits are 30 requests per minute per client, batches of up to 8 texts, and 5,000 characters per request.
+The container starts the official `libretranslate/libretranslate` image on port `10000`, enables model updates at startup, disables the built-in web UI, and exposes the JSON API. Initial request limits are 30 requests per minute per client, batches of up to 8 texts, and 5,000 characters per request.
 
 ## Render
 
-Create a Docker web service from this repository and set the Dockerfile path to engine/Dockerfile, Docker context to engine, region to Frankfurt, and health check path to /health.
+The existing Render service is configured to use:
 
-The first boot downloads language models and may take several minutes. A free instance has ephemeral storage, so models may need to be downloaded again after a fresh instance is created.
+- Repository: `Lina1209/LibreTranslate-`
+- Branch: `main`
+- Docker context: `engine`
+- Dockerfile: `engine/Dockerfile`
+- Region: Frankfurt
+- Plan: Free
+
+The first boot downloads language models and may take several minutes. A free instance has limited RAM and ephemeral storage. The 12-language configuration may exceed its resource limits; if startup fails or models are downloaded again after a restart, move to a paid instance with enough memory and a persistent disk before expanding further.
