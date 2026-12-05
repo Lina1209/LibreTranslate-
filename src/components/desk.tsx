@@ -48,7 +48,7 @@ export function Desk() {
   const relay = useServerFn(relayLibre);
   const baseUrl = DEFAULT_SERVER_URL;
   const apiKey = "";
-  const [mode, setMode] = useState<"text" | "file">("file");
+  const [mode, setMode] = useState<"text" | "file">("text");
   const [incoming, setIncoming] = useState<File | null>(null);
   const [probe, setProbe] = useState<LtProbe | null>(null);
   const [source, setSource] = useState("auto");
