@@ -1,0 +1,47 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #09090b;
+  color: #f4f4f5;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { background: #09090b; }
+.page { width: min(100% - 32px, 960px); margin: 0 auto; padding: 24px 0 48px; }
+.powered { display: flex; align-items: center; justify-content: center; gap: 6px; color: #a1a1aa; font-size: 13px; }
+.powered-brand { display: inline-flex; align-items: center; gap: 5px; color: #fafafa; font-weight: 600; }
+.grok-logo { display: block; }
+.content { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 36px 16px; }
+.ob-img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.ob-ipad { display: none; }
+.copy { width: min(100%, 560px); text-align: center; }
+h1 { margin: 0 0 28px; font-size: clamp(28px, 6vw, 42px); line-height: 1.12; letter-spacing: -.035em; }
+.steps { display: grid; gap: 18px; justify-items: center; }
+.step { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; margin: 0; font-size: 16px; }
+.muted, .desktop-note { color: #a1a1aa; }
+.glass, .add-label { display: inline-flex; align-items: center; justify-content: center; }
+.glass--icon { width: 42px; height: 42px; border: 1px solid #3f3f46; border-radius: 12px; background: #18181b; }
+.add-label { gap: 7px; padding: 9px 13px; border: 1px solid #3f3f46; border-radius: 12px; background: #18181b; }
+.plus-icon { width: 16px; height: 16px; }
+.step-ios27, .step-ios-legacy { display: none; }
+.device-phone .step-ios-legacy, .device-tablet .step-ios-legacy { display: flex; }
+.ios-27-plus .step-ios27 { display: flex; }
+.ios-27-plus .step-ios-legacy { display: none; }
+.loc-ipad { display: none; }
+.device-tablet .loc-phone { display: none; }
+.device-tablet .loc-ipad { display: inline; }
+.content-desktop { display: none; }
+.desktop-note { margin: 0 0 22px; }
+.desktop-open { display: inline-flex; padding: 11px 18px; border-radius: 999px; background: #f4f4f5; color: #18181b; text-decoration: none; font-weight: 600; }
+.device-desktop .content:not(.content-desktop) { display: none; }
+.device-desktop .content-desktop { display: flex; min-height: 55vh; justify-content: center; }
+@media (min-width: 700px) {
+  .page { padding-top: 32px; }
+  .content { flex-direction: row; justify-content: center; gap: 42px; padding-top: 70px; }
+  .ob { flex: 0 1 50%; }
+  .ob-phone { display: none; }
+  .ob-ipad { display: block; }
+  .copy { flex: 0 1 46%; text-align: left; }
+  .steps { justify-items: start; }
+  .step { justify-content: flex-start; }
+}
