@@ -80,6 +80,8 @@ jobs:
         run: npm ci
       - name: Run translation recovery tests
         run: node --experimental-strip-types --test src/lib/files/engine.test.ts
+      - name: Type check
+        run: npm run typecheck
       - name: Run tests
         run: npm test
       - name: Type check
