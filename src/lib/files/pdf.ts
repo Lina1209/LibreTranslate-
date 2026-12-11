@@ -134,7 +134,7 @@ export async function extractPdf(data: Uint8Array): Promise<PdfExtract> {
 }
 
 
-export type PdfOcrResult = { pages: PdfLine[][]; recognizedPages: number; unsafeLines: number };
+export type PdfOcrResult = { pages: PdfLine[][]; processedPages: number; recognizedPages: number; unsafeLines: number };
 
 type TesseractOcrLine = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
 
@@ -206,7 +206,7 @@ export async function recognizeScannedPdf(
       return content.items.some((item) => "str" in item && item.str.trim().length > 0);
     }));
     const targets = existing.map((hasText, index) => hasText ? -1 : index).filter((index) => index >= 0);
-    if (targets.length === 0) return { pages, recognizedPages: 0, unsafeLines: 0 };
+    if (targets.length === 0) return { pages, processedPages: 0, recognizedPages: 0, unsafeLines: 0 };
     const tesseractUrl = "https://cdn.jsdelivr.net/npm/tesseract.js@6/+esm";
     const tesseract = await import(/* @vite-ignore */ tesseractUrl) as unknown as TesseractModule;
     worker = await tesseract.createWorker(language, 1, {
@@ -215,6 +215,7 @@ export async function recognizeScannedPdf(
       corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6/tesseract-core-simd-lstm.wasm.js",
     });
     let unsafeLines = 0;
+    let recognizedPages = 0;
     for (let cursor = 0; cursor < targets.length; cursor += 1) {
       const pageIndex = targets[cursor];
       const page = await doc.getPage(pageIndex + 1);
@@ -249,11 +250,12 @@ export async function recognizeScannedPdf(
         });
       }
       pages[pageIndex] = lines;
+      if (lines.length > 0) recognizedPages += 1;
       onPageProgress(cursor + 1, targets.length);
       canvas.width = 0;
       canvas.height = 0;
     }
-    return { pages, recognizedPages: targets.length, unsafeLines };
+    return { pages, processedPages: targets.length, recognizedPages, unsafeLines };
   } finally {
     await worker?.terminate();
     await task.destroy();
