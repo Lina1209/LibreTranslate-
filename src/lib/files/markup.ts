@@ -78,8 +78,8 @@ function applyBlock(block: string, tags: string[] | null, dict: Map<string, stri
     const key = phrase(decoded);
     const translated = dict.get(key);
     if (!translated || translated === key) return null;
-    const lead = /^\\s*/.exec(decoded)?.[0] ?? "";
-    const trail = /\\s*$/.exec(decoded)?.[0] ?? "";
+    const lead = /^\s*/.exec(decoded)?.[0] ?? "";
+    const trail = /\s*$/.exec(decoded)?.[0] ?? "";
     return `${lead}${translated}${trail}`;
   };
 
