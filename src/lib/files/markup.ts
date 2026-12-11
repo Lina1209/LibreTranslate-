@@ -79,7 +79,7 @@ function applyBlock(block: string, tags: string[] | null, translated: string): s
       used = true;
       const lead = /^\s*/.exec(decoded)?.[0] ?? "";
       const trail = /\s*$/.exec(decoded)?.[0] ?? "";
-      return \`>\${encodeXml(\`\${lead}\${translated}\${trail}\`)}<\`;
+      return `>${encodeXml(`${lead}${translated}${trail}`)}<`;
     });
   }
 
@@ -110,11 +110,11 @@ function applyBlock(block: string, tags: string[] | null, translated: string): s
     const node = textual[index];
     const lead = /^\s*/.exec(node.decoded)?.[0] ?? "";
     const trail = /\s*$/.exec(node.decoded)?.[0] ?? "";
-    const next = \`\${lead}\${assigned.join(" ")}\${trail}\`;
+    const next = `${lead}${assigned.join(" ")}${trail}`;
     const open = node.open.includes("xml:space")
       ? node.open
       : node.open.replace(/>$/, ' xml:space="preserve">');
-    replacements.set(node.full, \`\${open}\${encodeXml(next)}\${node.close}\`);
+    replacements.set(node.full, `${open}${encodeXml(next)}${node.close}`);
   }
   return nodes.reduce((result, node) => {
     const next = replacements.get(node.full);
