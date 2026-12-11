@@ -151,7 +151,9 @@ function ocrLanguage(source: string): string {
   const code = source.toLowerCase().split("-")[0];
   const languages: Record<string, string> = { ru: "rus", en: "eng", kk: "kaz", de: "deu", fr: "fra", es: "spa", it: "ita", pt: "por", tr: "tur", uk: "ukr", pl: "pol", zh: "chi_sim" };
   if (code === "auto") throw new Error("Для OCR сканированного PDF выберите язык оригинала вручную.");
-  return languages[code] ?? "eng";
+  const language = languages[code];
+  if (!language) throw new Error("OCR пока не поддерживает выбранный язык. Выберите русский, английский, казахский или другой доступный язык OCR.");
+  return language;
 }
 
 function isWhitePaper(ctx: CanvasRenderingContext2D, box: { x0: number; y0: number; x1: number; y1: number }): boolean {
