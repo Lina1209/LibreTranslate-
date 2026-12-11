@@ -243,7 +243,7 @@ export async function translateDocument(
     if (extracted.imageOnly > 0) {
       try {
         onStage("ocr");
-        const ocr = await pdf.recognizeScannedPdf(bytes, source, onProgress);
+        const ocr = await pdf.recognizeScannedPdf(bytes, source, onProgress, signal);
         ocrProcessedPages = ocr.processedPages;
         ocrRecognizedPages = ocr.recognizedPages;
         ocrUnsafeLines = ocr.unsafeLines;
