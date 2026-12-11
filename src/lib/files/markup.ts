@@ -116,11 +116,12 @@ function applyBlock(block: string, tags: string[] | null, translated: string): s
   const patterns = tags ?? [null];
   for (const tag of patterns) {
     const expression = tag ? textTagRegex(tag) : />([^<]*)</g;
-    result = result.replace(expression, (full, _open: string, inner: string) => {
-      if (!decodeXml(inner).trim()) return full;
-      const next = replacements[textIndex];
+    result = result.replace(expression, (full, first: string, second: string) => {
+      const inner = tag ? second : first;
+      if (!decodeXml(inner ?? "").trim()) return full;
+      const replacement = replacements[textIndex];
       textIndex += 1;
-      return next ?? full;
+      return replacement ?? full;
     });
   }
   return result;
