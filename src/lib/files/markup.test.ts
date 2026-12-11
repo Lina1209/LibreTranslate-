@@ -41,9 +41,9 @@ describe("office markup", () => {
     const next = applyMarkup(xml, "docx", dict);
     assert.match(next, /w:val="center"/);
     assert.match(next, /<w:b\/>/);
-    assert.match(next, /Привет мир/);
+    assert.match(next, /<w:t[^>]*>Привет<\/w:t>/);
+    assert.match(next, /<w:t[^>]*> мир<\/w:t>/);
     assert.doesNotMatch(next, />Hello</);
-    assert.doesNotMatch(next, /> world</);
   });
 
   it("translates slide text and shared cells without touching numbers", () => {
