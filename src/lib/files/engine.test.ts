@@ -73,7 +73,7 @@ describe("translation recovery pipeline", () => {
 });
 
   it("preserves exact paragraph and line separators across long phrase chunks", async () => {
-    const source = "First paragraph.\\n\\nSecond paragraph with several words that must remain in its own paragraph.";
+    const source = "First paragraph.\n\nSecond paragraph with several words that must remain in its own paragraph.";
     const result = await translatePhrases(
       [source],
       32,
