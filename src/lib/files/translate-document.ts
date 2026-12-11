@@ -237,12 +237,14 @@ export async function translateDocument(
       if (/password/i.test(message)) throw new Error("PDF закрыт паролем.");
       throw new Error("Не удалось прочитать PDF. Нужен файл с текстовым слоем, не скан.");
     }
+    let ocrProcessedPages = 0;
     let ocrRecognizedPages = 0;
     let ocrUnsafeLines = 0;
     if (extracted.imageOnly > 0) {
       try {
         onStage("ocr");
         const ocr = await pdf.recognizeScannedPdf(bytes, source, onProgress);
+        ocrProcessedPages = ocr.processedPages;
         ocrRecognizedPages = ocr.recognizedPages;
         ocrUnsafeLines = ocr.unsafeLines;
         extracted.pages = extracted.pages.map((lines, index) => lines.length > 0 ? lines : (ocr.pages[index] ?? []));
@@ -260,14 +262,14 @@ export async function translateDocument(
     const font = await pdf.loadPdfFont();
     const rendered = await pdf.renderPdf(bytes, extracted, dict, font);
     const notes = ["Создан отдельный PDF. Страницы и изображения исходника сохранены; заменён только текст, который удалось безопасно распознать и разместить. Строки, которые не поместились, не распознаны или находятся на неоднородном фоне, остаются без изменений."];
-    if (ocrRecognizedPages > 0) {
-      notes.push(`OCR распознал сканированные страницы: ${ocrRecognizedPages}.`);
+    if (ocrProcessedPages > 0) {
+      notes.push(`OCR обработал сканированные страницы: ${ocrProcessedPages}; текст найден на ${ocrRecognizedPages}.`);
+    }
+    if (ocrProcessedPages > ocrRecognizedPages) {
+      notes.push(`${ocrProcessedPages - ocrRecognizedPages} страниц обработаны, но текст не распознан; они оставлены без изменений.`);
     }
     if (ocrUnsafeLines > 0) {
       notes.push(`${ocrUnsafeLines} строк на цветном или неоднородном фоне оставлены без замены, чтобы не повредить оригинальный фон.`);
-    }
-    if (extracted.imageOnly > ocrRecognizedPages) {
-      notes.push(`${extracted.imageOnly - ocrRecognizedPages} страниц без распознанного текста сохранены без изменений.`);
     }
     if (rendered.skipped > 0) notes.push("Часть строк пропущена: перевод не поместился в исходную область или шрифт не поддерживает символы.");
     return {
