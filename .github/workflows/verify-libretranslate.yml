@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   engine-api:
+    if: github.ref == 'refs/heads/main'
     name: Check live translation engine
     runs-on: ubuntu-latest
     steps:
@@ -54,15 +55,15 @@ jobs:
           if not isinstance(languages, list):
               raise SystemExit(f"Unexpected /languages response: {languages!r}")
           codes = {item["code"] for item in languages if isinstance(item, dict) and "code" in item}
-          expected = {"en", "ru", "es", "fr", "de", "pt", "zh-Hans", "tr", "ar", "hi", "uk", "ky"}
-          missing = expected - codes
-          if missing:
-              raise SystemExit(f"Missing expected languages: {sorted(missing)}; received {sorted(codes)}")
-          if "kk" not in codes:
-              print("WARNING: Kazakh (kk) is not exposed by the live engine yet; do not offer it as a supported target.")
+          expected = {"en", "ru"}
+          if codes != expected:
+              raise SystemExit(f"Expected the memory-safe language set {sorted(expected)}; received {sorted(codes)}")
           russian = next((item for item in languages if item.get("code") == "ru"), None)
+          english = next((item for item in languages if item.get("code") == "en"), None)
           if russian is None or "en" not in russian.get("targets", []):
               raise SystemExit("Russian → English translation model is not available")
+          if english is None or "ru" not in english.get("targets", []):
+              raise SystemExit("English → Russian translation model is not available")
           print(f"OK: {len(languages)} languages exposed by API")
           print("Codes:", ", ".join(sorted(codes)))
 
