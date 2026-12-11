@@ -70,69 +70,57 @@ function blockPhrase(block: string, tags: string[] | null): string {
   return phrase(parts.join(""));
 }
 
-function applyBlock(block: string, tags: string[] | null, translated: string): string {
-  const matches = tags
-    ? tags.flatMap((tag) => [...block.matchAll(textTagRegex(tag))].map((match) => ({
-        full: match[0],
-        open: match[1] ?? "",
-        inner: match[2] ?? "",
-        close: match[3] ?? "",
-      })))
-    : [...block.matchAll(/>([^<]*)</g)].map((match) => ({
-        full: match[0],
-        open: ">",
-        inner: match[1] ?? "",
-        close: "<",
-      }));
-  const textual = matches.map((match) => ({ ...match, decoded: decodeXml(match.inner) }))
-    .filter((node) => node.decoded.trim());
-  if (!textual.length) return block;
+function applyBlock(block: string, tags: string[] | null, dict: Map<string, string>): string {
+  // Translate each existing text node independently. Never redistribute a
+  // paragraph-level translation across styled runs: doing so can move words
+  // between bold/italic/hyperlink spans and silently change the author's layout.
+  const replaceNode = (decoded: string): string | null => {
+    const key = phrase(decoded);
+    const translated = dict.get(key);
+    if (!translated || translated === key) return null;
+    const lead = /^\\s*/.exec(decoded)?.[0] ?? "";
+    const trail = /\\s*$/.exec(decoded)?.[0] ?? "";
+    return `${lead}${translated}${trail}`;
+  };
 
-  const weights = textual.map((node) => (node.decoded.trim().match(/\S+/gu) ?? []).length);
-  const totalWeight = weights.reduce((sum, value) => sum + value, 0);
-  const translatedWords = translated.trim().match(/\S+/gu) ?? [];
-  if (!translatedWords.length || !totalWeight) return block;
-
-  let consumedWeight = 0;
-  let consumedWords = 0;
-  const replacements = textual.map((node, index) => {
-    consumedWeight += weights[index] ?? 0;
-    const end = index === textual.length - 1
-      ? translatedWords.length
-      : Math.round((consumedWeight / totalWeight) * translatedWords.length);
-    const assigned = translatedWords.slice(consumedWords, Math.max(consumedWords, end));
-    consumedWords = Math.max(consumedWords, end);
-    const lead = /^\s*/.exec(node.decoded)?.[0] ?? "";
-    const trail = /\s*$/.exec(node.decoded)?.[0] ?? "";
-    const next = `${lead}${assigned.join(" ")}${trail}`;
-    const open = tags && !node.open.includes("xml:space")
-      ? node.open.replace(/>$/, ' xml:space="preserve">')
-      : node.open;
-    return `${open}${encodeXml(next)}${node.close}`;
-  });
-
-  let textIndex = 0;
-  let result = block;
-  const patterns = tags ?? [null];
-  for (const tag of patterns) {
-    const expression = tag ? textTagRegex(tag) : />([^<]*)</g;
-    result = result.replace(expression, (full, first: string, second: string) => {
-      const inner = tag ? second : first;
-      if (!decodeXml(inner ?? "").trim()) return full;
-      const replacement = replacements[textIndex];
-      textIndex += 1;
-      return replacement ?? full;
-    });
+  if (tags) {
+    let result = block;
+    for (const tag of tags) {
+      result = result.replace(textTagRegex(tag), (full, open: string, inner: string, close: string) => {
+        const decoded = decodeXml(inner ?? "");
+        if (!decoded.trim()) return full;
+        const next = replaceNode(decoded);
+        if (next === null) return full;
+        const safeOpen = !open.includes("xml:space")
+          ? open.replace(/>$/, ' xml:space="preserve">')
+          : open;
+        return `${safeOpen}${encodeXml(next)}${close}`;
+      });
+    }
+    return result;
   }
-  return result;
+
+  return block.replace(/>([^<]*)</g, (full, inner: string) => {
+    const decoded = decodeXml(inner ?? "");
+    if (!decoded.trim()) return full;
+    const next = replaceNode(decoded);
+    return next === null ? full : `>${encodeXml(next)}<`;
+  });
 }
+
 export function harvestMarkup(xml: string, kind: MarkupKind): string[] {
   const spec = SPECS[kind];
   const found: string[] = [];
   for (const blockName of spec.blocks) {
     for (const match of xml.matchAll(blockRegex(blockName))) {
-      const key = blockPhrase(match[0], spec.texts);
-      if (shouldTranslate(key)) found.push(key);
+      const block = match[0];
+      const nodes = spec.texts
+        ? spec.texts.flatMap((tag) => [...block.matchAll(textTagRegex(tag))].map((item) => decodeXml(item[2] ?? "")))
+        : [...block.matchAll(/>([^<]*)</g)].map((item) => decodeXml(item[1] ?? ""));
+      for (const node of nodes) {
+        const key = phrase(node);
+        if (shouldTranslate(key)) found.push(key);
+      }
     }
   }
   return found;
@@ -142,12 +130,7 @@ export function applyMarkup(xml: string, kind: MarkupKind, dict: Map<string, str
   const spec = SPECS[kind];
   let out = xml;
   for (const blockName of spec.blocks) {
-    out = out.replace(blockRegex(blockName), (block) => {
-      const key = blockPhrase(block, spec.texts);
-      const translated = dict.get(key);
-      if (!translated || translated === key) return block;
-      return applyBlock(block, spec.texts, translated);
-    });
+    out = out.replace(blockRegex(blockName), (block) => applyBlock(block, spec.texts, dict));
   }
   return out;
 }
