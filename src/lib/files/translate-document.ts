@@ -236,19 +236,35 @@ export async function translateDocument(
       if (/password/i.test(message)) throw new Error("PDF закрыт паролем.");
       throw new Error("Не удалось прочитать PDF. Нужен файл с текстовым слоем, не скан.");
     }
+    let ocrRecognizedPages = 0;
+    let ocrUnsafeLines = 0;
+    if (extracted.imageOnly > 0) {
+      try {
+        const ocr = await pdf.recognizeScannedPdf(bytes, source);
+        ocrRecognizedPages = ocr.recognizedPages;
+        ocrUnsafeLines = ocr.unsafeLines;
+        extracted.pages = extracted.pages.map((lines, index) => lines.length > 0 ? lines : (ocr.pages[index] ?? []));
+        extracted.phrases = extracted.pages.flatMap((lines) => lines.map((line) => line.key));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        throw new Error(message || "Не удалось распознать сканированные страницы PDF. Проверьте подключение к интернету и язык оригинала.");
+      }
+    }
     if (extracted.phrases.length === 0) {
-      throw new Error("В PDF нет текстового слоя. Скан без распознавания так не переводится.");
+      throw new Error("В PDF не удалось извлечь текст. Проверьте качество скана и выбранный язык оригинала.");
     }
     const dict = await dictFor(extracted.phrases);
     const font = await pdf.loadPdfFont();
     const rendered = await pdf.renderPdf(bytes, extracted, dict, font);
     const notes = ["PDF собран заново: страницы и картинки те же, текст заменён."];
-    if (extracted.imageOnly > 0) {
-      notes.push(
-        extracted.imageOnly === 1
-          ? "1 страница без текста оставлена как есть."
-          : `${extracted.imageOnly} стр. без текста оставлены как есть.`,
-      );
+    if (ocrRecognizedPages > 0) {
+      notes.push(`OCR распознал сканированные страницы: ${ocrRecognizedPages}.`);
+    }
+    if (ocrUnsafeLines > 0) {
+      notes.push(`${ocrUnsafeLines} строк на цветном или неоднородном фоне оставлены без замены, чтобы не повредить оригинальный фон.`);
+    }
+    if (extracted.imageOnly > ocrRecognizedPages) {
+      notes.push(`${extracted.imageOnly - ocrRecognizedPages} страниц без распознанного текста сохранены без изменений.`);
     }
     if (rendered.skipped > 0) notes.push("Часть строк пропущена: в шрифте PDF нет таких знаков.");
     return {
