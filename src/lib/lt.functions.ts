@@ -115,28 +115,42 @@ async function callServer(
   const url = new URL(endpoint(normalized, path));
   await assertPublicHost(url.hostname);
   if (apiKey && !body) url.searchParams.set("api_key", apiKey);
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: body ? "POST" : "GET",
-      redirect: "error",
-      signal: AbortSignal.timeout(path === "/translate" ? 60_000 : 25_000),
-      headers: {
-        accept: "application/json",
-        ...(body ? { "content-type": "application/json" } : {}),
-      },
-      body: body ? JSON.stringify({ ...body, ...(apiKey ? { api_key: apiKey } : {}) }) : undefined,
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (/redirect/i.test(message)) {
-      throw new Error("Сервер перенаправляет запрос. Укажите конечный адрес с HTTPS.");
+  const attempts = path === "/translate" ? 3 : 2;
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: body ? "POST" : "GET",
+        redirect: "error",
+        signal: AbortSignal.timeout(path === "/translate" ? 90_000 : 40_000),
+        headers: {
+          accept: "application/json",
+          ...(body ? { "content-type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify({ ...body, ...(apiKey ? { api_key: apiKey } : {}) }) : undefined,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (/redirect/i.test(message)) {
+        throw new Error("Сервер перенаправляет запрос. Укажите конечный адрес с HTTPS.");
+      }
+      lastError = new Error("Не удалось соединиться с сервером. Проверьте адрес и что он открыт по HTTPS.");
+      if (attempt < attempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 4000 * (attempt + 1)));
+        continue;
+      }
+      throw lastError;
     }
-    throw new Error("Не удалось соединиться с сервером. Проверьте адрес и что он открыт по HTTPS.");
+    if (response.ok) {
+      return await readLimited(response);
+    }
+    const payload = await readLimited(response);
+    lastError = new Error(readErrorMessage(payload, response.status));
+    if (![502, 503, 504].includes(response.status) || attempt === attempts - 1) throw lastError;
+    await new Promise((resolve) => setTimeout(resolve, 5000 * (attempt + 1)));
   }
-  const payload = await readLimited(response);
-  if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
-  return payload;
+  throw lastError ?? new Error("Сервер перевода не ответил.");
 }
 
 function clean(input: RelayRequest): RelayRequest {

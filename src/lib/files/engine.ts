@@ -158,7 +158,7 @@ export async function translatePhrases(
   let done = 0;
   onProgress(0, flat.length);
 
-  await pool(batches, 2, async (batch) => {
+  await pool(batches, 1, async (batch) => {
     throwIfAborted(signal);
     const texts = batch.map((item) => item.text);
     const results = await translateWithRecovery(texts, translatePieces, signal);

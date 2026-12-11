@@ -200,6 +200,7 @@ export function readErrorMessage(payload: unknown, status: number): string {
   if (status === 401 || status === 403) return "Сервер просит ключ API. Впишите его в поле ключа.";
   if (status === 404) return "На этом адресе нет API LibreTranslate.";
   if (status === 429) return "Сервер ограничил частоту запросов. Подождите немного.";
+  if (status === 502 || status === 503 || status === 504) return "Бесплатный сервер перевода спит или перегружен. Подождите минуту и повторите — на бесплатном тарифе первый запрос после простоя идёт долго.";
   if (status >= 500) return "Сервер перевода ответил ошибкой. Попробуйте ещё раз.";
   return `Сервер ответил кодом ${status}.`;
 }
