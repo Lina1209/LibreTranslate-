@@ -29,10 +29,12 @@ jobs:
           with urllib.request.urlopen(base + "/languages", timeout=60) as response:
               languages = json.load(response)
           codes = {item["code"] for item in languages}
-          expected = {"en", "ru", "es", "fr", "de", "pt", "zh", "tr", "ar", "hi", "uk", "ky"}
+          expected = {"en", "ru", "es", "fr", "de", "pt", "zh-Hans", "tr", "ar", "hi", "uk", "ky"}
           missing = expected - codes
           if missing:
               raise SystemExit(f"Missing expected languages: {sorted(missing)}; received {sorted(codes)}")
+          if "kk" not in codes:
+              print("WARNING: Kazakh (kk) is not exposed by the live engine yet; do not offer it as a supported target.")
           russian = next(item for item in languages if item["code"] == "ru")
           if "en" not in russian.get("targets", []):
               raise SystemExit("Russian → English translation model is not available")
