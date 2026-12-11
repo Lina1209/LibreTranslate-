@@ -95,6 +95,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Install Chromium for scanned PDF OCR test
+        run: npx playwright install --with-deps chromium
+      - name: Run scanned PDF OCR browser regression
+        run: node scripts/pdf-ocr-browser.test.mjs
       - name: Run translation recovery tests
         run: node --experimental-strip-types --test src/lib/files/engine.test.ts src/lib/files/markup.test.ts
       - name: Type check
