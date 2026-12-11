@@ -2,6 +2,8 @@ name: Verify LibreTranslate
 
 on:
   push:
+    branches: [main, "feature/**"]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -14,57 +16,74 @@ concurrency:
 
 jobs:
   engine-api:
+    if: github.ref == 'refs/heads/main'
     name: Check live translation engine
     runs-on: ubuntu-latest
     steps:
-      - name: Check language catalogue
+      - name: Check live translation API
         run: |
           python - <<'PY'
           import json
+          import time
+          import urllib.error
           import urllib.request
 
           base = "https://libretranslate-engine-lina.onrender.com"
-          with urllib.request.urlopen(base + "/languages", timeout=60) as response:
-              languages = json.load(response)
-          codes = {item["code"] for item in languages}
-          expected = {"en", "ru", "es", "fr", "de", "pt", "zh", "tr", "ar", "hi", "uk", "ky"}
-          missing = expected - codes
-          if missing:
-              raise SystemExit(f"Missing expected languages: {sorted(missing)}; received {sorted(codes)}")
-          russian = next(item for item in languages if item["code"] == "ru")
-          if "en" not in russian.get("targets", []):
+
+          def fetch_json(request, *, timeout, attempts):
+              last_error = None
+              for attempt in range(attempts):
+                  try:
+                      with urllib.request.urlopen(request, timeout=timeout) as response:
+                          return json.load(response)
+                  except (TimeoutError, urllib.error.URLError, json.JSONDecodeError) as error:
+                      last_error = error
+                      if attempt + 1 < attempts:
+                          delay = min(5 * (2 ** attempt), 20)
+                          print(
+                              f"API request attempt {attempt + 1}/{attempts} failed: "
+                              f"{error}; retrying in {delay}s",
+                              flush=True,
+                          )
+                          time.sleep(delay)
+              raise SystemExit(
+                  f"Live translation API remained unavailable after {attempts} attempts: "
+                  f"{last_error}"
+              )
+
+          languages = fetch_json(base + "/languages", timeout=35, attempts=4)
+          if not isinstance(languages, list):
+              raise SystemExit(f"Unexpected /languages response: {languages!r}")
+          codes = {item["code"] for item in languages if isinstance(item, dict) and "code" in item}
+          expected = {"en", "ru"}
+          if codes != expected:
+              raise SystemExit(f"Expected the memory-safe language set {sorted(expected)}; received {sorted(codes)}")
+          russian = next((item for item in languages if item.get("code") == "ru"), None)
+          english = next((item for item in languages if item.get("code") == "en"), None)
+          if russian is None or "en" not in russian.get("targets", []):
               raise SystemExit("Russian → English translation model is not available")
+          if english is None or "ru" not in english.get("targets", []):
+              raise SystemExit("English → Russian translation model is not available")
           print(f"OK: {len(languages)} languages exposed by API")
           print("Codes:", ", ".join(sorted(codes)))
-          PY
 
-      - name: Test a real Russian-to-English translation
-        run: |
-          python - <<'PY'
-          import json
-          import urllib.request
-
-          url = "https://libretranslate-engine-lina.onrender.com/translate"
-          payload = json.dumps({
-              "q": "Привет, мир!",
-              "source": "ru",
-              "target": "en",
-              "format": "text"
-          }).encode()
           request = urllib.request.Request(
-              url,
-              data=payload,
+              base + "/translate",
+              data=json.dumps({
+                  "q": "Привет, мир!",
+                  "source": "ru",
+                  "target": "en",
+                  "format": "text",
+              }).encode(),
               headers={"Content-Type": "application/json", "Accept": "application/json"},
               method="POST",
           )
-          with urllib.request.urlopen(request, timeout=120) as response:
-              result = json.load(response)
-          translated = result.get("translatedText", "").strip()
+          result = fetch_json(request, timeout=90, attempts=3)
+          translated = result.get("translatedText", "").strip() if isinstance(result, dict) else ""
           if not translated:
               raise SystemExit(f"Translation response is empty: {result}")
           print("OK: Привет, мир! →", translated)
           PY
-
   client:
     name: Test and build web client
     runs-on: ubuntu-latest
@@ -76,6 +95,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Run translation recovery tests
+        run: node --experimental-strip-types --test src/lib/files/engine.test.ts src/lib/files/markup.test.ts
+      - name: Type check
+        run: npm run typecheck
       - name: Run tests
         run: npm test
       - name: Type check

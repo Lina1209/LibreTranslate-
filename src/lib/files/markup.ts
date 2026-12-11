@@ -58,46 +58,42 @@ function textTagRegex(name: string): RegExp {
   return new RegExp(`(<${tag}(?=[\\s>/])[^>]*>)([\\s\\S]*?)(</${tag}>)`, "g");
 }
 
-function blockPhrase(block: string, tags: string[] | null): string {
-  const parts: string[] = [];
-  if (tags) {
-    for (const tag of tags) {
-      for (const match of block.matchAll(textTagRegex(tag))) parts.push(decodeXml(match[2] ?? ""));
-    }
-  } else {
-    for (const match of block.matchAll(/>([^<]*)</g)) parts.push(decodeXml(match[1] ?? ""));
-  }
-  return phrase(parts.join(""));
-}
-
-function applyBlock(block: string, tags: string[] | null, translated: string): string {
-  let used = false;
-  const write = (inner: string): string => {
-    const decoded = decodeXml(inner);
-    if (!decoded.trim()) return inner;
-    if (used) return "";
-    used = true;
+function applyBlock(block: string, tags: string[] | null, dict: Map<string, string>): string {
+  // Translate each existing text node independently. Never redistribute a
+  // paragraph-level translation across styled runs: doing so can move words
+  // between bold/italic/hyperlink spans and silently change the author's layout.
+  const replaceNode = (decoded: string): string | null => {
+    const key = phrase(decoded);
+    const translated = dict.get(key);
+    if (!translated || translated === key) return null;
     const lead = /^\s*/.exec(decoded)?.[0] ?? "";
     const trail = /\s*$/.exec(decoded)?.[0] ?? "";
     return `${lead}${translated}${trail}`;
   };
-  if (!tags) {
-    return block.replace(/>([^<]*)</g, (full, inner: string) => {
-      const next = write(inner);
-      return next === inner ? full : `>${encodeXml(next)}<`;
-    });
+
+  if (tags) {
+    let result = block;
+    for (const tag of tags) {
+      result = result.replace(textTagRegex(tag), (full, open: string, inner: string, close: string) => {
+        const decoded = decodeXml(inner ?? "");
+        if (!decoded.trim()) return full;
+        const next = replaceNode(decoded);
+        if (next === null) return full;
+        const safeOpen = !open.includes("xml:space")
+          ? open.replace(/>$/, ' xml:space="preserve">')
+          : open;
+        return `${safeOpen}${encodeXml(next)}${close}`;
+      });
+    }
+    return result;
   }
-  let result = block;
-  for (const tag of tags) {
-    result = result.replace(textTagRegex(tag), (full, open: string, inner: string, close: string) => {
-      const next = write(inner);
-      if (next === inner) return full;
-      if (!next) return `${open}${close}`;
-      const spaced = open.includes("xml:space") ? open : open.replace(/>$/, ' xml:space="preserve">');
-      return `${spaced}${encodeXml(next)}${close}`;
-    });
-  }
-  return result;
+
+  return block.replace(/>([^<]*)</g, (full, inner: string) => {
+    const decoded = decodeXml(inner ?? "");
+    if (!decoded.trim()) return full;
+    const next = replaceNode(decoded);
+    return next === null ? full : `>${encodeXml(next)}<`;
+  });
 }
 
 export function harvestMarkup(xml: string, kind: MarkupKind): string[] {
@@ -105,8 +101,14 @@ export function harvestMarkup(xml: string, kind: MarkupKind): string[] {
   const found: string[] = [];
   for (const blockName of spec.blocks) {
     for (const match of xml.matchAll(blockRegex(blockName))) {
-      const key = blockPhrase(match[0], spec.texts);
-      if (shouldTranslate(key)) found.push(key);
+      const block = match[0];
+      const nodes = spec.texts
+        ? spec.texts.flatMap((tag) => [...block.matchAll(textTagRegex(tag))].map((item) => decodeXml(item[2] ?? "")))
+        : [...block.matchAll(/>([^<]*)</g)].map((item) => decodeXml(item[1] ?? ""));
+      for (const node of nodes) {
+        const key = phrase(node);
+        if (shouldTranslate(key)) found.push(key);
+      }
     }
   }
   return found;
@@ -116,12 +118,7 @@ export function applyMarkup(xml: string, kind: MarkupKind, dict: Map<string, str
   const spec = SPECS[kind];
   let out = xml;
   for (const blockName of spec.blocks) {
-    out = out.replace(blockRegex(blockName), (block) => {
-      const key = blockPhrase(block, spec.texts);
-      const translated = dict.get(key);
-      if (!translated || translated === key) return block;
-      return applyBlock(block, spec.texts, translated);
-    });
+    out = out.replace(blockRegex(blockName), (block) => applyBlock(block, spec.texts, dict));
   }
   return out;
 }

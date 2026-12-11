@@ -37,13 +37,13 @@ describe("office markup", () => {
     </w:p>
   </w:body>
 </w:document>`;
-    assert.deepEqual(harvestMarkup(xml, "docx"), ["Hello world"]);
+    assert.deepEqual(harvestMarkup(xml, "docx"), ["Hello", "world"]);
     const next = applyMarkup(xml, "docx", dict);
     assert.match(next, /w:val="center"/);
     assert.match(next, /<w:b\/>/);
-    assert.match(next, /Привет мир/);
+    assert.match(next, /<w:t[^>]*>Привет<\/w:t>/);
+    assert.match(next, /<w:t[^>]*> мир<\/w:t>/);
     assert.doesNotMatch(next, />Hello</);
-    assert.doesNotMatch(next, /> world</);
   });
 
   it("translates slide text and shared cells without touching numbers", () => {
@@ -59,10 +59,11 @@ describe("office markup", () => {
 
   it("keeps an ODF span and skips links", () => {
     const xml = `<text:p text:style-name="P1">Hello <text:span text:style-name="T1">world</text:span></text:p><text:p>https://example.com/a</text:p>`;
-    assert.deepEqual(harvestMarkup(xml, "odf"), ["Hello world"]);
+    assert.deepEqual(harvestMarkup(xml, "odf"), ["Hello", "world"]);
     const next = applyMarkup(xml, "odf", dict);
     assert.match(next, /text:style-name="T1"/);
-    assert.match(next, /Привет мир/);
+    assert.match(next, />Привет /);
+    assert.match(next, /<text:span text:style-name="T1">мир<\/text:span>/);
     assert.match(next, /https:\/\/example.com\/a/);
   });
 });
