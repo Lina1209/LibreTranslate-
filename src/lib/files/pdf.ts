@@ -26,6 +26,25 @@ type Glyph = {
   eol: boolean;
 };
 
+let fontkitReady: Promise<unknown> | null = null;
+
+function loadFontkit(): Promise<unknown> {
+  const scope = window as Window & { fontkit?: unknown };
+  if (scope.fontkit) return Promise.resolve(scope.fontkit);
+  fontkitReady ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js";
+    script.async = true;
+    script.onload = () => {
+      if (scope.fontkit) resolve(scope.fontkit);
+      else reject(new Error("Не удалось инициализировать модуль fontkit для PDF."));
+    };
+    script.onerror = () => reject(new Error("Не удалось загрузить fontkit для встраивания шрифта PDF."));
+    document.head.appendChild(script);
+  });
+  return fontkitReady;
+}
+
 function prefixAsset(url: string): string {
   if (/^[a-z]+:/i.test(url)) return url;
   const path = url.startsWith("/") ? url : `/${url}`;
@@ -290,10 +309,8 @@ export async function renderPdf(
   const { PDFDocument, rgb } = await import("pdf-lib");
   const src = await PDFDocument.load(data.slice(0));
   // pdf-lib requires fontkit to embed custom Unicode fonts (for Cyrillic,
-  // Kazakh and other non-ASCII text). Load it only for PDF export.
-  const fontkitUrl = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/+esm";
-  const fontkitModule = await import(/* @vite-ignore */ fontkitUrl) as { default?: unknown };
-  const fontkit = fontkitModule.default ?? fontkitModule;
+  // Kazakh and other non-ASCII text). Load the pinned browser UMD build once.
+  const fontkit = await loadFontkit();
   src.registerFontkit(fontkit as Parameters<typeof src.registerFontkit>[0]);
   const font = await src.embedFont(fontBytes, { subset: true });
   let skipped = 0;
