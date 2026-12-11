@@ -1,1 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350"><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0b2448"/><stop offset="1" stop-color="#061329"/></linearGradient><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#79caff"/><stop offset="1" stop-color="#2378c8"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f3d47e"/><stop offset="1" stop-color="#bb8033"/></linearGradient></defs><rect width="1080" height="1350" fill="url(#bg)"/><circle cx="540" cy="500" r="350" fill="#3a9de9" opacity=".08"/><g transform="translate(315 260)"><circle cx="225" cy="245" r="205" fill="none" stroke="#53b4fa" stroke-width="12" opacity=".55"/><path d="M225 40c-105 90-105 320 0 410m0-410c105 90 105 320 0 410M20 245h410M55 150h340M55 340h340" stroke="#7ccaff" stroke-width="10" fill="none" opacity=".55"/><path d="M225 0l-32 82 32-24 32 24-32-82-48 48 48-15 48 15z" fill="#a5c98d"/><ellipse cx="225" cy="175" rx="82" ry="108" fill="url(#gold)"/><path d="M165 110l120 130M150 165l130 105M180 85l110 140M285 110L165 240M300 165L170 270" stroke="#96642e" stroke-width="8" opacity=".6"/><rect x="10" y="390" width="205" height="120" rx="24" fill="#f5f8fc"/><rect x="235" y="390" width="205" height="120" rx="24" fill="url(#blue)"/><text x="112" y="475" text-anchor="middle" font-family="Arial,sans-serif" font-size="65" font-weight="bold" fill="#1a4f83">A</text><text x="337" y="475" text-anchor="middle" font-family="Arial,sans-serif" font-size="62" font-weight="bold" fill="#fff">文</text></g><text x="540" y="135" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" fill="#f5f8ff" font-weight="bold">LibreTranslate</text><text x="540" y="850" text-anchor="middle" font-family="Arial,sans-serif" font-size="39" fill="#7ccaff" letter-spacing="5">ПЕРЕВОД НА ВАШИХ УСЛОВИЯХ</text><text x="540" y="950" text-anchor="middle" font-family="Georgia,serif" font-size="54" fill="#fff">Свои модели. Свой сервер.</text><text x="540" y="1035" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" fill="#d6e8fa">Текущие направления: English ↔ Russian</text><path d="M180 1100h720" stroke="#55b7ff" stroke-width="2" opacity=".7"/><text x="540" y="1180" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#c4d9ee">Понятный перевод. Прозрачная инфраструктура.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#0b2448"/>
+      <stop offset="1" stop-color="#061329"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f6d77e"/>
+      <stop offset="1" stop-color="#c28a35"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#72c8ff"/>
+      <stop offset="1" stop-color="#1874d5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <circle cx="540" cy="430" r="340" fill="#3a9de9" opacity=".07"/>
+
+  <!-- pineapple + bubbles -->
+  <g transform="translate(330 180)">
+    <circle cx="210" cy="230" r="195" fill="none" stroke="#53b4fa" stroke-width="10" opacity=".5"/>
+    <path d="M210 50c-90 80-90 280 0 370m0-370c90 80 90 280 0 370M30 230h360M60 145h300M60 315h300" stroke="#7ccaff" stroke-width="8" fill="none" opacity=".45"/>
+    <path d="M210 8l-28 70 28-20 28 20-28-70-42 42 42-14 42 14z" fill="#a5c98d"/>
+    <ellipse cx="210" cy="165" rx="52" ry="58" fill="url(#gold)"/>
+    <path d="M95 280h120a20 20 0 0 1 20 20v50a20 20 0 0 1-20 20h-55l-32 24v-24h-33a20 20 0 0 1-20-20v-50a20 20 0 0 1 20-20z" fill="#f4f8ff"/>
+    <path d="M215 200h115a20 20 0 0 1 20 20v50a20 20 0 0 1-20 20h-18l-30 22v-22h-67a20 20 0 0 1-20-20v-50a20 20 0 0 1 20-20z" fill="url(#blue)"/>
+    <text x="155" y="338" text-anchor="middle" font-family="Georgia,serif" font-size="42" font-weight="700" fill="#16477e">A</text>
+    <text x="275" y="258" text-anchor="middle" font-family="Georgia,serif" font-size="40" font-weight="700" fill="#fff">文</text>
+  </g>
+
+  <text x="540" y="120" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#f5f8ff" font-weight="700">Ананасик</text>
+  <text x="540" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#7ccaff" letter-spacing="6">LIBRETRANSLATE</text>
+  <text x="540" y="800" text-anchor="middle" font-family="Georgia,serif" font-size="46" fill="#fff">Свой сервер. Свои модели.</text>
+  <text x="540" y="870" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#d6e8fa">English ↔ Russian · PDF, DOCX, EPUB, FB2, сканы</text>
+
+  <path d="M200 960h680" stroke="#55b7ff" stroke-width="1.5" opacity=".6"/>
+
+  <text x="540" y="1040" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#9ec8ea">Сайт</text>
+  <text x="540" y="1085" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="#f6d77e">libretranslate.ludmilaharitonova721.workers.dev</text>
+
+  <text x="540" y="1180" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="#8eb4d4">Репозиторий</text>
+  <text x="540" y="1220" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#c4d9ee">github.com/Lina1209/LibreTranslate-</text>
+
+  <text x="540" y="1300" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#6a8eae">Бесплатный движок · без ключа · текст остаётся у вас</text>
+</svg>

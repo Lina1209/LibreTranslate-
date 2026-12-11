@@ -4,6 +4,12 @@
 
 ![LibreTranslate — фирменный баннер](assets/branding/libretranslate-banner.svg)
 
+![Ананасик — постер](assets/branding/libretranslate-poster.svg)
+
+**Сайт:** [libretranslate.ludmilaharitonova721.workers.dev](https://libretranslate.ludmilaharitonova721.workers.dev)  
+**Репозиторий:** [github.com/Lina1209/LibreTranslate-](https://github.com/Lina1209/LibreTranslate-)  
+**Движок:** [libretranslate-engine-lina.onrender.com](https://libretranslate-engine-lina.onrender.com)
+
 LibreTranslate — русскоязычный клиент для собственного сервера перевода. Текст обрабатывается локальными моделями на выделенном сервере; он не направляется в сторонние облачные переводчики.
 
 ## Возможности клиента
@@ -47,7 +53,8 @@ npm run build
 
 - [Баннер LibreTranslate](assets/branding/libretranslate-banner.svg)
 - [Промопостер LibreTranslate](assets/branding/libretranslate-poster.svg)
-- [Мастер-иконка приложения](assets/icons/libretranslate-app-icon.svg)
+- [Мастер-иконка приложения](assets/icons/libretranslate-app-icon.svg) — она же значок сайта (`public/favicon.svg`)
+- [Постер](assets/branding/libretranslate-poster.svg) — со ссылками на сайт и репозиторий
 
 Визуальный символ — дружелюбный ананас-маскот в роли проводника между языками. Основная палитра: глубокий синий, чистый голубой и сдержанные ананасово-золотые акценты. SVG-файлы — масштабируемые исходники; для публикации в магазинах и PWA могут понадобиться PNG-экспорты требуемых размеров.
 
