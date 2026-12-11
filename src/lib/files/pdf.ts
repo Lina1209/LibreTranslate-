@@ -136,9 +136,13 @@ export async function extractPdf(data: Uint8Array): Promise<PdfExtract> {
 
 export type PdfOcrResult = { pages: PdfLine[][]; recognizedPages: number; unsafeLines: number };
 
+type TesseractOcrLine = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
+
 type TesseractModule = {
   createWorker: (languages: string, oem?: number, options?: Record<string, unknown>) => Promise<{
-    recognize: (image: HTMLCanvasElement) => Promise<{ data: { lines?: Array<{ text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }>;
+    recognize: (image: HTMLCanvasElement, options?: Record<string, unknown>, output?: { blocks?: boolean }) => Promise<{
+      data: { blocks?: Array<{ paragraphs?: Array<{ lines?: TesseractOcrLine[] }> }> | null };
+    }>;
     terminate: () => Promise<void>;
   }>;
 };
@@ -221,9 +225,14 @@ export async function recognizeScannedPdf(
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-      const result = await worker.recognize(canvas);
+      // Tesseract.js v6 disables structured outputs by default. Request blocks
+      // explicitly and read line boxes from each block's paragraphs.
+      const result = await worker.recognize(canvas, {}, { blocks: true });
+      const recognizedLines = (result.data.blocks ?? []).flatMap((block) =>
+        (block.paragraphs ?? []).flatMap((paragraph) => paragraph.lines ?? []),
+      );
       const lines: PdfLine[] = [];
-      for (const line of result.data.lines ?? []) {
+      for (const line of recognizedLines) {
         const key = phrase(line.text);
         if (!shouldTranslate(key)) continue;
         const safeToReplace = isWhitePaper(ctx, line.bbox);
