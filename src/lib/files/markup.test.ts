@@ -62,7 +62,8 @@ describe("office markup", () => {
     assert.deepEqual(harvestMarkup(xml, "odf"), ["Hello world"]);
     const next = applyMarkup(xml, "odf", dict);
     assert.match(next, /text:style-name="T1"/);
-    assert.match(next, /Привет мир/);
+    assert.match(next, />Привет /);
+    assert.match(next, /<text:span text:style-name="T1">мир<\\/text:span>/);
     assert.match(next, /https:\/\/example.com\/a/);
   });
 });
