@@ -84,7 +84,6 @@ function applyBlock(block: string, tags: string[] | null, translated: string): s
   }
 
   const nodes = tags.flatMap((tag) => [...block.matchAll(textTagRegex(tag))].map((match) => ({
-    full: match[0],
     open: match[1] ?? "",
     close: match[3] ?? "",
     decoded: decodeXml(match[2] ?? ""),
@@ -99,27 +98,33 @@ function applyBlock(block: string, tags: string[] | null, translated: string): s
 
   let consumedWeight = 0;
   let consumedWords = 0;
-  const replacements = new Map<string, string>();
-  for (let index = 0; index < textual.length; index += 1) {
+  const replacements = textual.map((node, index) => {
     consumedWeight += weights[index] ?? 0;
     const end = index === textual.length - 1
       ? translatedWords.length
       : Math.round((consumedWeight / totalWeight) * translatedWords.length);
     const assigned = translatedWords.slice(consumedWords, Math.max(consumedWords, end));
     consumedWords = Math.max(consumedWords, end);
-    const node = textual[index];
     const lead = /^\s*/.exec(node.decoded)?.[0] ?? "";
     const trail = /\s*$/.exec(node.decoded)?.[0] ?? "";
     const next = `${lead}${assigned.join(" ")}${trail}`;
     const open = node.open.includes("xml:space")
       ? node.open
       : node.open.replace(/>$/, ' xml:space="preserve">');
-    replacements.set(node.full, `${open}${encodeXml(next)}${node.close}`);
+    return `${open}${encodeXml(next)}${node.close}`;
+  });
+
+  let textIndex = 0;
+  let result = block;
+  for (const tag of tags) {
+    result = result.replace(textTagRegex(tag), (full, _open: string, inner: string) => {
+      if (!decodeXml(inner).trim()) return full;
+      const next = replacements[textIndex];
+      textIndex += 1;
+      return next ?? full;
+    });
   }
-  return nodes.reduce((result, node) => {
-    const next = replacements.get(node.full);
-    return next ? result.replace(node.full, next) : result;
-  }, block);
+  return result;
 }
 export function harvestMarkup(xml: string, kind: MarkupKind): string[] {
   const spec = SPECS[kind];
