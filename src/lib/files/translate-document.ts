@@ -28,6 +28,7 @@ const SUPPORTED = new Set([
   "odp",
   "pdf",
   "epub",
+  "fb2",
   "html",
   "htm",
   "txt",
@@ -52,6 +53,7 @@ const MIME: Record<string, string> = {
   odp: "application/vnd.oasis.opendocument.presentation",
   pdf: "application/pdf",
   epub: "application/epub+zip",
+  fb2: "application/x-fictionbook+xml;charset=utf-8",
   html: "text/html;charset=utf-8",
   htm: "text/html;charset=utf-8",
   txt: "text/plain;charset=utf-8",
@@ -83,8 +85,8 @@ export function unsupportedReason(name: string): string | null {
   if (/\.(doc|xls|ppt)$/i.test(name)) {
     return "Старый формат Office не разбирается. Сохраните файл как DOCX, XLSX или PPTX.";
   }
-  if (/\.rtf$/i.test(name)) return "RTF не разбирается. Сохраните документ как DOCX.";
-  return "Этот формат не разбирается. Подходят PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB, HTML, TXT, MD, CSV, JSON, SRT и VTT.";
+  if (/\.rtf$/i.test(name)) return "RTF пока не поддерживается. Сохраните документ как DOCX.";
+  return "Этот формат не разбирается. Подходят PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB, FB2, HTML, TXT, MD, CSV, JSON, SRT и VTT.";
 }
 
 export function translatedName(name: string, lang: string): string {
@@ -194,6 +196,7 @@ function translatePlain(
   text: string,
   dict: Map<string, string>,
 ): string {
+  if (ext === "fb2") return applyMarkup(text, "fb2", dict);
   if (ext === "srt" || ext === "vtt") return applyCues(text, dict);
   if (ext === "csv" || ext === "tsv") return applyTable(text, detectSeparator(text, ext === "tsv" ? "\t" : undefined), dict);
   if (ext === "json") return applyJson(text, dict);
@@ -202,6 +205,7 @@ function translatePlain(
 }
 
 function harvestPlainFile(ext: string, text: string): string[] {
+  if (ext === "fb2") return harvestMarkup(text, "fb2");
   if (ext === "srt" || ext === "vtt") return harvestCues(text);
   if (ext === "csv" || ext === "tsv") return harvestTable(text, detectSeparator(text, ext === "tsv" ? "\t" : undefined));
   if (ext === "json") return harvestJson(text);
