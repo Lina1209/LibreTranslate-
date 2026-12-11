@@ -57,6 +57,23 @@ describe("office markup", () => {
     assert.match(applyMarkup(cells, "cell", dict), /Привет мир/);
   });
 
+  it("translates FB2 paragraphs while preserving XML structure and emphasis", () => {
+    const fb2 = `<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+  <body><section><title><p>Title</p></title>
+    <p>Hello <emphasis>world</emphasis></p>
+    <p>https://example.com/a</p>
+    <poem><stanza><v>Hello world</v></stanza></poem>
+  </section></body>
+</FictionBook>`;
+    assert.deepEqual(harvestMarkup(fb2, "fb2"), ["Title", "Hello", "world", "Hello world"]);
+    const next = applyMarkup(fb2, "fb2", dict);
+    assert.match(next, /<p>Название<\/p>/);
+    assert.match(next, /<emphasis>мир<\/emphasis>/);
+    assert.match(next, /https:\/\/example\.com\/a/);
+    assert.match(next, /<v>Привет мир<\/v>/);
+  });
+
   it("keeps an ODF span and skips links", () => {
     const xml = `<text:p text:style-name="P1">Hello <text:span text:style-name="T1">world</text:span></text:p><text:p>https://example.com/a</text:p>`;
     assert.deepEqual(harvestMarkup(xml, "odf"), ["Hello", "world"]);
