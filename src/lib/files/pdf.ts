@@ -290,7 +290,7 @@ export async function renderPdf(
         const width = font.widthOfTextAtSize(text, size);
         // OCR text is only overlaid inside its detected source box. Never widen
         // a white mask into adjacent columns, captions, figures, or page content.
-        if (line.safeToReplace === true && width > line.width) {
+        if (width > line.width) {
           skipped += 1;
           continue;
         }
@@ -313,6 +313,10 @@ export async function renderPdf(
         text = safe;
         try {
           const width = font.widthOfTextAtSize(text, size);
+          if (width > line.width) {
+            skipped += 1;
+            continue;
+          }
           draws.push({ line, text, size, width });
         } catch {
           skipped += 1;
@@ -323,7 +327,7 @@ export async function renderPdf(
       page.drawRectangle({
         x: draw.line.x - 0.6,
         y: draw.line.y - draw.size * 0.28,
-        width: Math.max(draw.line.width, draw.width) + 1.2,
+        width: draw.line.width + 1.2,
         height: draw.size * 1.2,
         color: rgb(1, 1, 1),
       });
