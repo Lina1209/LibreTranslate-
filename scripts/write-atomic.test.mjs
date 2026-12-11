@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   mkdtempSync,
   readFileSync,
   writeFileSync,
@@ -173,11 +174,11 @@ test("documented hand-over path shapes are accepted by this script", () => {
   ];
   assert.equal(invocations.length, 3, "og.jpg, x-banner.jpg and site.json each hand over");
   for (const line of invocations) {
-    const argv = line.replace("node scripts/write-atomic.mjs", "").trim().split(/\\s+/);
-    const args = parseWriteAtomicArgs(argv);
+    const [, , staged, target] = line.split(" ");
+    const args = parseWriteAtomicArgs([staged, target]);
     assert.equal(args.error, undefined, line);
     assert.equal(
-      stagingError({ staged: args.staged, target: args.target, publicDir: "/workspace/public" }),
+      stagingError({ staged: `/workspace/${args.staged}`, target: `/workspace/${args.target}`, publicDir: "/workspace/public" }),
       null,
       line,
     );
