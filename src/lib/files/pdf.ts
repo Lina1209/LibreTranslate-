@@ -277,6 +277,12 @@ export async function renderPdf(
       try {
         while (size > 5 && font.widthOfTextAtSize(text, size) > Math.max(line.width, size * 2)) size *= 0.9;
         const width = font.widthOfTextAtSize(text, size);
+        // OCR text is only overlaid inside its detected source box. Never widen
+        // a white mask into adjacent columns, captions, figures, or page content.
+        if (line.safeToReplace === true && width > line.width) {
+          skipped += 1;
+          continue;
+        }
         draws.push({ line, text, size, width });
       } catch {
         let safe = "";
