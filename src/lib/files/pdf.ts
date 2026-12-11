@@ -195,7 +195,8 @@ export async function recognizeScannedPdf(
     }));
     const targets = existing.map((hasText, index) => hasText ? -1 : index).filter((index) => index >= 0);
     if (targets.length === 0) return { pages, recognizedPages: 0, unsafeLines: 0 };
-    const tesseract = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/tesseract.js@6/+esm") as unknown as TesseractModule;
+    const tesseractUrl = "https://cdn.jsdelivr.net/npm/tesseract.js@6/+esm";
+    const tesseract = await import(/* @vite-ignore */ tesseractUrl) as unknown as TesseractModule;
     worker = await tesseract.createWorker(language, 1, {
       workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/worker.min.js",
       langPath: "https://tessdata.projectnaptha.com/4.0.0",
@@ -213,7 +214,7 @@ export async function recognizeScannedPdf(
       if (!ctx) throw new Error("Не удалось подготовить страницу PDF для OCR.");
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      await page.render({ canvasContext: ctx, viewport }).promise;
       const result = await worker.recognize(canvas);
       const lines: PdfLine[] = [];
       for (const line of result.data.lines ?? []) {
