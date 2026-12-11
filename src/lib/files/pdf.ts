@@ -223,7 +223,7 @@ export async function recognizeScannedPdf(
     worker = await tesseract.createWorker(language, 1, {
       workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/worker.min.js",
       langPath: "https://tessdata.projectnaptha.com/4.0.0",
-      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6/tesseract-core-simd-lstm.wasm.js",
+      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6",
     });
     let unsafeLines = 0;
     let recognizedPages = 0;
