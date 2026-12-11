@@ -71,3 +71,15 @@ describe("translation recovery pipeline", () => {
     assert.equal(called, false);
   });
 });
+
+  it("preserves exact paragraph and line separators across long phrase chunks", async () => {
+    const source = "First paragraph.\\n\\nSecond paragraph with several words that must remain in its own paragraph.";
+    const result = await translatePhrases(
+      [source],
+      32,
+      async (items) => items.map((item) => item.toUpperCase()),
+      () => {},
+      new AbortController().signal,
+    );
+    assert.equal(result.get(source), source.toUpperCase());
+  });
