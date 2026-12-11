@@ -100,7 +100,45 @@ try {
     };
   }, sourceBase64);
 
+  // Also verify the primary Russian OCR language pack, not only English.
+  const russianDataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1224;
+    canvas.height = 1584;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D context is unavailable for Russian OCR.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#111111";
+    ctx.font = "bold 72px Arial";
+    ctx.textBaseline = "top";
+    ctx.fillText("ПРИВЕТ МИР", 120, 240);
+    return canvas.toDataURL("image/png");
+  });
+  const russianPdf = await PDFDocument.create();
+  const russianImage = await russianPdf.embedPng(Buffer.from(russianDataUrl.split(",")[1], "base64"));
+  const russianPage = russianPdf.addPage([612, 792]);
+  russianPage.drawImage(russianImage, { x: 0, y: 0, width: 612, height: 792 });
+  const russianBase64 = Buffer.from(await russianPdf.save()).toString("base64");
+  const russianResult = await page.evaluate(async (base64) => {
+    const { recognizeScannedPdf } = await import("/src/lib/files/pdf.ts");
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const ocr = await recognizeScannedPdf(bytes, "ru");
+    return {
+      processedPages: ocr.processedPages,
+      recognizedPages: ocr.recognizedPages,
+      phrases: ocr.pages.flat().map((line) => line.key),
+      safeLines: ocr.pages.flat().filter((line) => line.safeToReplace === true).length,
+    };
+  }, russianBase64);
+
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join("; "));
+  if (russianResult.processedPages !== 1 || russianResult.recognizedPages !== 1) {
+    throw new Error("Russian OCR did not recognize the scanned page: " + JSON.stringify(russianResult));
+  }
+  if (!russianResult.phrases.some((phrase) => /привет/i.test(phrase))) {
+    throw new Error("Russian OCR did not recover the Cyrillic test text: " + JSON.stringify(russianResult));
+  }
   if (result.processedPages !== 2) throw new Error("Expected OCR to process both scanned pages: " + JSON.stringify(result));
   if (result.recognizedPages !== 2) throw new Error("Expected OCR text on both pages: " + JSON.stringify(result));
   if (result.safeLines < 1) throw new Error("White-page OCR text was not marked safe: " + JSON.stringify(result));
