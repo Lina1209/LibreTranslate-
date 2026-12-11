@@ -58,18 +58,6 @@ function textTagRegex(name: string): RegExp {
   return new RegExp(`(<${tag}(?=[\\s>/])[^>]*>)([\\s\\S]*?)(</${tag}>)`, "g");
 }
 
-function blockPhrase(block: string, tags: string[] | null): string {
-  const parts: string[] = [];
-  if (tags) {
-    for (const tag of tags) {
-      for (const match of block.matchAll(textTagRegex(tag))) parts.push(decodeXml(match[2] ?? ""));
-    }
-  } else {
-    for (const match of block.matchAll(/>([^<]*)</g)) parts.push(decodeXml(match[1] ?? ""));
-  }
-  return phrase(parts.join(""));
-}
-
 function applyBlock(block: string, tags: string[] | null, dict: Map<string, string>): string {
   // Translate each existing text node independently. Never redistribute a
   // paragraph-level translation across styled runs: doing so can move words
