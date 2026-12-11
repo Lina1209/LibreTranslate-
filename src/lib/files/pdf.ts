@@ -7,6 +7,7 @@ export type PdfLine = {
   width: number;
   size: number;
   key: string;
+  safeToReplace?: boolean;
 };
 
 export type PdfExtract = {
@@ -132,6 +133,115 @@ export async function extractPdf(data: Uint8Array): Promise<PdfExtract> {
   }
 }
 
+
+export type PdfOcrResult = { pages: PdfLine[][]; recognizedPages: number; unsafeLines: number };
+
+type TesseractModule = {
+  createWorker: (languages: string, oem?: number, options?: Record<string, unknown>) => Promise<{
+    recognize: (image: HTMLCanvasElement) => Promise<{ data: { lines?: Array<{ text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }>;
+    terminate: () => Promise<void>;
+  }>;
+};
+
+function ocrLanguage(source: string): string {
+  const code = source.toLowerCase().split("-")[0];
+  const languages: Record<string, string> = { ru: "rus", en: "eng", kk: "kaz", de: "deu", fr: "fra", es: "spa", it: "ita", pt: "por", tr: "tur", uk: "ukr", pl: "pol", zh: "chi_sim" };
+  if (code === "auto") throw new Error("Для OCR сканированного PDF выберите язык оригинала вручную.");
+  return languages[code] ?? "eng";
+}
+
+function isWhitePaper(ctx: CanvasRenderingContext2D, box: { x0: number; y0: number; x1: number; y1: number }): boolean {
+  const left = Math.max(0, Math.floor(box.x0));
+  const top = Math.max(0, Math.floor(box.y0));
+  const width = Math.max(1, Math.min(ctx.canvas.width - left, Math.ceil(box.x1 - box.x0)));
+  const height = Math.max(1, Math.min(ctx.canvas.height - top, Math.ceil(box.y1 - box.y0)));
+  if (width < 2 || height < 2) return false;
+  const pixels = ctx.getImageData(left, top, width, height).data;
+  let white = 0;
+  let sampled = 0;
+  const step = Math.max(1, Math.floor(Math.sqrt((width * height) / 400)));
+  for (let y = 0; y < height; y += step) {
+    for (let x = 0; x < width; x += step) {
+      const offset = (y * width + x) * 4;
+      if (pixels[offset] > 245 && pixels[offset + 1] > 245 && pixels[offset + 2] > 245) white += 1;
+      sampled += 1;
+    }
+  }
+  return sampled > 0 && white / sampled >= 0.985;
+}
+
+/**
+ * OCR only image-only pages. Text is accepted for PDF replacement only when
+ * its rendered source region is near-white; colored/photo backgrounds remain untouched.
+ * Tesseract.js and language data are loaded from jsDelivr at runtime.
+ */
+export async function recognizeScannedPdf(
+  data: Uint8Array,
+  sourceLanguage: string,
+  onPageProgress: (done: number, total: number) => void = () => undefined,
+): Promise<PdfOcrResult> {
+  if (typeof document === "undefined") throw new Error("Распознавание PDF доступно в браузере.");
+  const language = ocrLanguage(sourceLanguage);
+  const pdfjs = await loadPdfjs();
+  const task = pdfjs.getDocument({ data: data.slice(0), useSystemFonts: false });
+  let worker: Awaited<ReturnType<TesseractModule["createWorker"]>> | null = null;
+  try {
+    const doc = await task.promise;
+    const pages: PdfLine[][] = Array.from({ length: doc.numPages }, () => []);
+    const existing = await Promise.all(Array.from({ length: doc.numPages }, async (_, index) => {
+      const page = await doc.getPage(index + 1);
+      const content = await page.getTextContent();
+      return content.items.some((item) => "str" in item && item.str.trim().length > 0);
+    }));
+    const targets = existing.map((hasText, index) => hasText ? -1 : index).filter((index) => index >= 0);
+    if (targets.length === 0) return { pages, recognizedPages: 0, unsafeLines: 0 };
+    const tesseract = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/tesseract.js@6/+esm") as unknown as TesseractModule;
+    worker = await tesseract.createWorker(language, 1, {
+      workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/worker.min.js",
+      langPath: "https://tessdata.projectnaptha.com/4.0.0",
+      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6/tesseract-core-simd-lstm.wasm.js",
+    });
+    let unsafeLines = 0;
+    for (let cursor = 0; cursor < targets.length; cursor += 1) {
+      const pageIndex = targets[cursor];
+      const page = await doc.getPage(pageIndex + 1);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Не удалось подготовить страницу PDF для OCR.");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      const result = await worker.recognize(canvas);
+      const lines: PdfLine[] = [];
+      for (const line of result.data.lines ?? []) {
+        const key = phrase(line.text);
+        if (!shouldTranslate(key)) continue;
+        const safeToReplace = isWhitePaper(ctx, line.bbox);
+        if (!safeToReplace) unsafeLines += 1;
+        lines.push({
+          x: line.bbox.x0 / 2,
+          y: page.getViewport({ scale: 1 }).height - line.bbox.y1 / 2,
+          width: Math.max(8, (line.bbox.x1 - line.bbox.x0) / 2),
+          size: Math.max(5, (line.bbox.y1 - line.bbox.y0) / 2),
+          key,
+          safeToReplace,
+        });
+      }
+      pages[pageIndex] = lines;
+      onPageProgress(cursor + 1, targets.length);
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    return { pages, recognizedPages: targets.length, unsafeLines };
+  } finally {
+    await worker?.terminate();
+    await task.destroy();
+  }
+}
+
 export async function loadPdfFont(): Promise<Uint8Array> {
   const response = await fetch(prefixAsset("/fonts/NotoSans-Regular.ttf"));
   if (!response.ok) throw new Error("Не удалось загрузить шрифт для PDF.");
@@ -154,7 +264,7 @@ export async function renderPdf(
     const draws: Array<{ line: PdfLine; text: string; size: number; width: number }> = [];
     for (const line of lines) {
       const translated = dict.get(line.key);
-      if (!translated) continue;
+      if (!translated || line.safeToReplace === false) continue;
       let size = line.size;
       let text = translated;
       try {
