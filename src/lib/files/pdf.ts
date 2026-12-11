@@ -289,6 +289,12 @@ export async function renderPdf(
 ): Promise<{ bytes: Uint8Array; skipped: number }> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const src = await PDFDocument.load(data.slice(0));
+  // pdf-lib requires fontkit to embed custom Unicode fonts (for Cyrillic,
+  // Kazakh and other non-ASCII text). Load it only for PDF export.
+  const fontkitUrl = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/+esm";
+  const fontkitModule = await import(/* @vite-ignore */ fontkitUrl) as { default?: unknown };
+  const fontkit = fontkitModule.default ?? fontkitModule;
+  src.registerFontkit(fontkit as Parameters<typeof src.registerFontkit>[0]);
   const font = await src.embedFont(fontBytes, { subset: true });
   let skipped = 0;
   for (let index = 0; index < extracted.pages.length; index += 1) {
