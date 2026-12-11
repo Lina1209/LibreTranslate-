@@ -227,7 +227,7 @@ export async function recognizeScannedPdf(
       if (!ctx) throw new Error("Не удалось подготовить страницу PDF для OCR.");
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      await page.render({ canvas, viewport }).promise;
       // Tesseract.js v6 disables structured outputs by default. Request blocks
       // explicitly and read line boxes from each block's paragraphs.
       const result = await worker.recognize(canvas, {}, { blocks: true });
