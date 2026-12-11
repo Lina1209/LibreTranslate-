@@ -191,7 +191,16 @@ export async function recognizeScannedPdf(
   data: Uint8Array,
   sourceLanguage: string,
   onPageProgress: (done: number, total: number) => void = () => undefined,
+  signal?: AbortSignal,
 ): Promise<PdfOcrResult> {
+  const throwIfAborted = () => {
+    if (signal?.aborted) {
+      const error = new Error("Распознавание PDF остановлено.");
+      error.name = "AbortError";
+      throw error;
+    }
+  };
+  throwIfAborted();
   if (typeof document === "undefined") throw new Error("Распознавание PDF доступно в браузере.");
   const language = ocrLanguage(sourceLanguage);
   const pdfjs = await loadPdfjs();
@@ -199,12 +208,14 @@ export async function recognizeScannedPdf(
   let worker: Awaited<ReturnType<TesseractModule["createWorker"]>> | null = null;
   try {
     const doc = await task.promise;
+    throwIfAborted();
     const pages: PdfLine[][] = Array.from({ length: doc.numPages }, () => []);
     const existing = await Promise.all(Array.from({ length: doc.numPages }, async (_, index) => {
       const page = await doc.getPage(index + 1);
       const content = await page.getTextContent();
       return content.items.some((item) => "str" in item && item.str.trim().length > 0);
     }));
+    throwIfAborted();
     const targets = existing.map((hasText, index) => hasText ? -1 : index).filter((index) => index >= 0);
     if (targets.length === 0) return { pages, processedPages: 0, recognizedPages: 0, unsafeLines: 0 };
     const tesseractUrl = "https://cdn.jsdelivr.net/npm/tesseract.js@6/+esm";
@@ -217,6 +228,7 @@ export async function recognizeScannedPdf(
     let unsafeLines = 0;
     let recognizedPages = 0;
     for (let cursor = 0; cursor < targets.length; cursor += 1) {
+      throwIfAborted();
       const pageIndex = targets[cursor];
       const page = await doc.getPage(pageIndex + 1);
       const viewport = page.getViewport({ scale: 2 });
@@ -231,6 +243,7 @@ export async function recognizeScannedPdf(
       // Tesseract.js v6 disables structured outputs by default. Request blocks
       // explicitly and read line boxes from each block's paragraphs.
       const result = await worker.recognize(canvas, {}, { blocks: true });
+      throwIfAborted();
       const recognizedLines = (result.data.blocks ?? []).flatMap((block) =>
         (block.paragraphs ?? []).flatMap((paragraph) => paragraph.lines ?? []),
       );
