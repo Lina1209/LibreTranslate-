@@ -220,7 +220,7 @@ export async function recognizeScannedPdf(
       if (!ctx) throw new Error("Не удалось подготовить страницу PDF для OCR.");
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
       const result = await worker.recognize(canvas);
       const lines: PdfLine[] = [];
       for (const line of result.data.lines ?? []) {
