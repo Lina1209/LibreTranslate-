@@ -4,7 +4,7 @@ import { translatePhrases } from "./engine.ts";
 
 describe("translation recovery pipeline", () => {
   it("splits failed batches and preserves the original order", async () => {
-    const calls = [];
+    const calls: string[][] = [];
     const result = await translatePhrases(
       ["one", "two", "three"],
       100,
@@ -47,7 +47,7 @@ describe("translation recovery pipeline", () => {
 
   it("deduplicates identical phrases and reports completion", async () => {
     let calls = 0;
-    const progress = [];
+    const progress: Array<[number, number]> = [];
     const result = await translatePhrases(
       ["same", "same"],
       100,
