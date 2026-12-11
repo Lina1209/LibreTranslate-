@@ -8,18 +8,45 @@ function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw abortError();
 }
 
-function splitPhrase(text: string, budget: number): string[] {
-  if (text.length <= budget) return [text];
-  const parts: string[] = [];
+type PhrasePart = { text: string; separator: string };
+
+function splitPhrase(text: string, budget: number): PhrasePart[] {
+  if (text.length <= budget) return [{ text, separator: "" }];
+  const parts: PhrasePart[] = [];
   let rest = text;
   while (rest.length > budget) {
-    let cut = rest.lastIndexOf(" ", budget);
-    if (cut < budget * 0.4) cut = budget;
-    const piece = rest.slice(0, cut).trim();
-    if (piece) parts.push(piece);
-    rest = rest.slice(cut).trim();
+    const window = rest.slice(0, budget + 1);
+    let contentEnd = -1;
+    let separatorEnd = -1;
+
+    // Prefer paragraph and line boundaries. Keep each original separator
+    // outside the provider request so reconstruction preserves whitespace.
+    for (const separator of ["\n\n", "\n", ". ", "! ", "? ", "; ", ", ", " "]) {
+      const candidate = window.lastIndexOf(separator);
+      if (candidate <= Math.floor(budget * 0.4)) continue;
+      if (separator === ". " || separator === "! " || separator === "? " || separator === "; " || separator === ", ") {
+        contentEnd = candidate + 1;
+        separatorEnd = candidate + separator.length;
+      } else {
+        contentEnd = candidate;
+        separatorEnd = candidate + separator.length;
+      }
+      break;
+    }
+
+    if (contentEnd < 1) {
+      contentEnd = budget;
+      separatorEnd = budget;
+    }
+    const piece = rest.slice(0, contentEnd);
+    const separator = rest.slice(contentEnd, separatorEnd);
+    if (piece) parts.push({ text: piece, separator });
+    rest = rest.slice(separatorEnd);
   }
-  if (rest) parts.push(rest);
+  if (rest) parts.push({ text: rest, separator: "" });
+  if (parts.map((part) => part.text + part.separator).join("") !== text) {
+    throw new Error("Не удалось сохранить исходные границы фрагментов.");
+  }
   return parts;
 }
 
@@ -125,7 +152,7 @@ export async function translatePhrases(
   const translatedParts = new Map<string, string[]>();
   for (const job of jobs) {
     translatedParts.set(job.key, new Array(job.parts.length));
-    job.parts.forEach((text, index) => flat.push({ key: job.key, index, text }));
+    job.parts.forEach((part, index) => flat.push({ key: job.key, index, text: part.text }));
   }
   const batches = pack(flat, budget);
   let done = 0;
@@ -151,7 +178,8 @@ export async function translatePhrases(
     if (parts.length !== job.parts.length || parts.some((part) => !part)) {
       throw new Error("Не все фрагменты переведены. Исходный файл не изменён.");
     }
-    dict.set(job.key, parts.join(" "));
+    const rebuilt = parts.map((part, index) => part + job.parts[index].separator).join("");
+    dict.set(job.key, rebuilt);
   }
   if (dict.size !== unique.length) throw new Error("Проверка полноты перевода не пройдена.");
   return dict;
