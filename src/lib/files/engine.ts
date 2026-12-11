@@ -4,6 +4,10 @@ function abortError(): Error {
   return error;
 }
 
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortError();
+}
+
 function splitPhrase(text: string, budget: number): string[] {
   if (text.length <= budget) return [text];
   const parts: string[] = [];
@@ -56,6 +60,49 @@ async function pool<T>(items: T[], width: number, fn: (item: T) => Promise<void>
   await Promise.all(workers);
 }
 
+async function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  throwIfAborted(signal);
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(abortError());
+    }, { once: true });
+  });
+  throwIfAborted(signal);
+}
+
+async function translateWithRecovery(
+  texts: string[],
+  translatePieces: (pieces: string[]) => Promise<string[]>,
+  signal: AbortSignal,
+  attempt = 0,
+): Promise<string[]> {
+  throwIfAborted(signal);
+  try {
+    const result = await translatePieces(texts);
+    throwIfAborted(signal);
+    if (!Array.isArray(result) || result.length !== texts.length ||
+        result.some((value) => typeof value !== "string" || !value.trim())) {
+      throw new Error("Сервер вернул неполный или пустой фрагмент.");
+    }
+    return result.map((value) => value.trim());
+  } catch (error) {
+    if (signal.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+    if (texts.length > 1) {
+      const middle = Math.ceil(texts.length / 2);
+      const left = await translateWithRecovery(texts.slice(0, middle), translatePieces, signal);
+      const right = await translateWithRecovery(texts.slice(middle), translatePieces, signal);
+      return [...left, ...right];
+    }
+    if (attempt < 2) {
+      await delay(300 * (attempt + 1), signal);
+      return translateWithRecovery(texts, translatePieces, signal, attempt + 1);
+    }
+    throw error instanceof Error ? error : new Error("Не удалось перевести фрагмент.");
+  }
+}
+
 export async function translatePhrases(
   phrases: string[],
   charLimit: number,
@@ -63,6 +110,10 @@ export async function translatePhrases(
   onProgress: (done: number, total: number) => void,
   signal: AbortSignal,
 ): Promise<Map<string, string>> {
+  if (!Array.isArray(phrases) || typeof translatePieces !== "function") {
+    throw new TypeError("Некорректные данные для перевода.");
+  }
+  throwIfAborted(signal);
   const unique = [...new Set(phrases)];
   const budget = charLimit > 0 ? Math.min(Math.max(charLimit, 1), 3500) : 3500;
   const jobs = unique.map((key) => ({ key, parts: splitPhrase(key, budget) }));
@@ -74,40 +125,17 @@ export async function translatePhrases(
   }
   const batches = pack(flat, budget);
   let done = 0;
-  let allowBatch = true;
   onProgress(0, flat.length);
 
   await pool(batches, 2, async (batch) => {
-    if (signal.aborted) throw abortError();
+    throwIfAborted(signal);
     const texts = batch.map((item) => item.text);
-    let results: string[] | null = null;
-    if (allowBatch && texts.length > 1) {
-      try {
-        const got = await translatePieces(texts);
-        if (got.length === texts.length && got.every((item) => item.trim())) results = got;
-        else allowBatch = false;
-      } catch {
-        allowBatch = false;
-      }
-    }
-    if (!results) {
-      results = [];
-      for (const text of texts) {
-        if (signal.aborted) throw abortError();
-        const got = await translatePieces([text]);
-        const value = got[0]?.replace(/\s+/g, " ").trim();
-        if (!value) throw new Error("Сервер вернул пустой фрагмент.");
-        results.push(value);
-      }
-    }
-    const ready = (results ?? []).map((item) => item.replace(/\s+/g, " ").trim());
-    if (ready.length !== batch.length || ready.some((item) => !item)) {
-      throw new Error("Сервер вернул пустой фрагмент.");
-    }
+    const results = await translateWithRecovery(texts, translatePieces, signal);
+    if (results.length !== batch.length) throw new Error("Количество переводов не совпало с количеством исходных фрагментов.");
     batch.forEach((item, index) => {
       const parts = translatedParts.get(item.key);
       if (!parts) throw new Error("Не все фрагменты переведены.");
-      parts[item.index] = ready[index];
+      parts[item.index] = results[index];
     });
     done += batch.length;
     onProgress(done, flat.length);
@@ -116,8 +144,11 @@ export async function translatePhrases(
   const dict = new Map<string, string>();
   for (const job of jobs) {
     const parts = translatedParts.get(job.key) ?? [];
-    if (parts.some((part) => !part)) throw new Error("Не все фрагменты переведены.");
+    if (parts.length !== job.parts.length || parts.some((part) => !part)) {
+      throw new Error("Не все фрагменты переведены. Исходный файл не изменён.");
+    }
     dict.set(job.key, parts.join(" "));
   }
+  if (dict.size !== unique.length) throw new Error("Проверка полноты перевода не пройдена.");
   return dict;
 }
