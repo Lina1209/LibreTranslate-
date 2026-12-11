@@ -217,6 +217,7 @@ export async function translateDocument(
   translatePieces: (pieces: string[]) => Promise<string[]>,
   onProgress: (done: number, total: number) => void,
   signal: AbortSignal,
+  onStage: (stage: "ocr" | "translate") => void = () => undefined,
 ): Promise<TranslatedDocument> {
   const ext = fileExtension(file.name);
   if (!ext) throw new Error(unsupportedReason(file.name) ?? "Формат не поддерживается.");
@@ -240,7 +241,8 @@ export async function translateDocument(
     let ocrUnsafeLines = 0;
     if (extracted.imageOnly > 0) {
       try {
-        const ocr = await pdf.recognizeScannedPdf(bytes, source);
+        onStage("ocr");
+        const ocr = await pdf.recognizeScannedPdf(bytes, source, onProgress);
         ocrRecognizedPages = ocr.recognizedPages;
         ocrUnsafeLines = ocr.unsafeLines;
         extracted.pages = extracted.pages.map((lines, index) => lines.length > 0 ? lines : (ocr.pages[index] ?? []));
@@ -253,10 +255,11 @@ export async function translateDocument(
     if (extracted.phrases.length === 0) {
       throw new Error("В PDF не удалось извлечь текст. Проверьте качество скана и выбранный язык оригинала.");
     }
+    onStage("translate");
     const dict = await dictFor(extracted.phrases);
     const font = await pdf.loadPdfFont();
     const rendered = await pdf.renderPdf(bytes, extracted, dict, font);
-    const notes = ["PDF собран заново: страницы и картинки те же, текст заменён."];
+    const notes = ["Создан отдельный PDF. Страницы и изображения исходника сохранены; заменён только текст, который удалось безопасно распознать и разместить. Строки, которые не поместились, не распознаны или находятся на неоднородном фоне, остаются без изменений."];
     if (ocrRecognizedPages > 0) {
       notes.push(`OCR распознал сканированные страницы: ${ocrRecognizedPages}.`);
     }
