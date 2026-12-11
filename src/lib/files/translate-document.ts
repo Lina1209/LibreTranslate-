@@ -266,7 +266,7 @@ export async function translateDocument(
     if (extracted.imageOnly > ocrRecognizedPages) {
       notes.push(`${extracted.imageOnly - ocrRecognizedPages} страниц без распознанного текста сохранены без изменений.`);
     }
-    if (rendered.skipped > 0) notes.push("Часть строк пропущена: в шрифте PDF нет таких знаков.");
+    if (rendered.skipped > 0) notes.push("Часть строк пропущена: перевод не поместился в исходную область или шрифт не поддерживает символы.");
     return {
       blob: toBlob(rendered.bytes, type),
       filename,
