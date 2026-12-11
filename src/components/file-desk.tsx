@@ -41,6 +41,7 @@ export function FileDesk({
   const [note, setNote] = useState("");
   const [phase, setPhase] = useState<"idle" | "work" | "done">("idle");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [progressStage, setProgressStage] = useState<"read" | "ocr" | "translate">("read");
   const [downloadUrl, setDownloadUrl] = useState("");
   const [downloadName, setDownloadName] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -60,6 +61,7 @@ export function FileDesk({
     setDownloadName("");
     setNote("");
     setProgress({ done: 0, total: 0 });
+    setProgressStage("read");
     setPhase("idle");
     setFile(next);
     const reason = next.size === 0 ? "Файл пустой." : unsupportedReason(next.name);
@@ -91,6 +93,7 @@ export function FileDesk({
     setError("");
     setNote("");
     setProgress({ done: 0, total: 0 });
+    setProgressStage("read");
     rememberUrl("");
     try {
       const result = await translateDocument(
@@ -101,6 +104,7 @@ export function FileDesk({
         translatePieces,
         (done, total) => setProgress({ done, total }),
         controller.signal,
+        (stage) => setProgressStage(stage),
       );
       if (controller.signal.aborted) return;
       rememberUrl(URL.createObjectURL(result.blob));
@@ -237,8 +241,14 @@ export function FileDesk({
           </div>
           <p className="text-sm text-muted">
             {progress.total
-              ? `Перевод фрагментов: ${progress.done} из ${progress.total}`
-              : "Читаю файл в браузере. На сайт он не отправляется."}
+              ? progressStage === "ocr"
+                ? `Распознавание страниц PDF: ${progress.done} из ${progress.total}`
+                : `Перевод фрагментов: ${progress.done} из ${progress.total}`
+              : progressStage === "ocr"
+                ? "Подготавливаю распознавание сканированных страниц PDF…"
+                : progressStage === "translate"
+                  ? "Подготавливаю перевод…"
+                  : "Читаю файл в браузере. На сайт он не отправляется."}
           </p>
         </div>
       ) : null}
