@@ -526,7 +526,7 @@ test("vite config keeps the nitro serverDir wiring", () => {
 
 test("nitro middleware and its tracked source template exist", () => {
   const middleware = readFileSync(join(TEMPLATE_ROOT, "server/middleware/grok-pwa.ts"), "utf8");
-  assert.match(middleware, /install-page\\.html\\?raw/);
+  assert.match(middleware, /install-page\.html\?raw/);
   assert.match(middleware, /virtual:grok-og-identity/);
   readFileSync(join(TEMPLATE_ROOT, "scripts/install-page.html"));
 });
