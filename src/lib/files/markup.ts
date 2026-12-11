@@ -1,10 +1,11 @@
-export type MarkupKind = "docx" | "pptx" | "cell" | "odf";
+export type MarkupKind = "docx" | "pptx" | "cell" | "odf" | "fb2";
 
 const SPECS: Record<MarkupKind, { blocks: string[]; texts: string[] | null }> = {
   docx: { blocks: ["w:p"], texts: ["w:t"] },
   pptx: { blocks: ["a:p"], texts: ["a:t"] },
   cell: { blocks: ["si", "is"], texts: ["t"] },
   odf: { blocks: ["text:p", "text:h"], texts: null },
+  fb2: { blocks: ["p", "v", "text-author", "subtitle"], texts: null },
 };
 
 export function shouldTranslate(text: string): boolean {
